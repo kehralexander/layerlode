@@ -1,14 +1,18 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
+import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/cn'
 
 /**
- * A model's description, cut to a few lines with a way to read the rest.
- * The toggle only appears when there is more to read.
+ * A model's description, rendered as markdown and cut to a few lines with a
+ * way to read the rest. The toggle only appears when there is more to read.
+ *
+ * Clamped by height rather than `line-clamp`: line-clamp only works on a single
+ * block of inline text, and rendered markdown is several blocks.
  */
 export function ClampedNotes({ text }: { text: string }) {
-  const ref = useRef<HTMLParagraphElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [overflows, setOverflows] = useState(false)
 
@@ -19,15 +23,16 @@ export function ClampedNotes({ text }: { text: string }) {
 
   return (
     <div>
-      <p
+      <div
         ref={ref}
         className={cn(
-          'whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--color-ink-muted)]',
-          !open && 'line-clamp-6',
+          'text-sm leading-relaxed text-[var(--color-ink-muted)]',
+          // About six lines at text-sm / leading-relaxed.
+          !open && 'max-h-[8.5rem] overflow-hidden',
         )}
       >
-        {text}
-      </p>
+        <Markdown text={text} />
+      </div>
       {(overflows || open) && (
         <button
           type="button"

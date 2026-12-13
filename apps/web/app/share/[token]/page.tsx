@@ -5,6 +5,7 @@ import { getSettings, modelByShareToken } from '@pb/core'
 import { getDb } from '@pb/db'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Markdown } from '@/components/ui/markdown'
 import { Button } from '@/components/ui/button'
 import { SectionHeader } from '@/components/ui/section-header'
 import { PageHeader } from '@/components/shell/page-header'
@@ -94,7 +95,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
         title={model.name}
         description={model.creatorName ? `by ${model.creatorName}` : undefined}
       >
-        {model.notes && <p className="mt-2 max-w-2xl">{model.notes}</p>}
+        {model.notes && <Markdown text={model.notes} className="mt-2 max-w-2xl" />}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Badge tone="neutral">
             <FileStack className="size-3" />

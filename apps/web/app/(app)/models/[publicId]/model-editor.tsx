@@ -192,7 +192,11 @@ export function ModelEditor({ publicId, initial, canEdit }: ModelEditorProps) {
 
           {/* The model's description. Named so since notes became a separate,
               dated log of their own; the column stays `notes`. */}
-          <Field label="Description" htmlFor="model-notes">
+          <Field
+            label="Description"
+            htmlFor="model-notes"
+            hint="Markdown works: **bold**, _italic_, lists, links, tables."
+          >
             <Textarea
               id="model-notes"
               value={notes}
