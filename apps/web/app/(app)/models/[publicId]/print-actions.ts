@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import {
+  FilamentValidationError,
   PolicyError,
   PrintValidationError,
   assertCan,
@@ -193,6 +194,7 @@ export async function editPrint(
     revalidatePath(`/models/${publicId}`)
     revalidatePath('/prints')
     revalidatePath('/filaments', 'layout')
+    revalidatePath('/')
     return { ok: true }
   } catch (error) {
     return { ok: false, error: describe(error, 'Could not save the change.') }
@@ -421,7 +423,9 @@ async function originFromRequest(): Promise<string | null> {
 }
 
 function describe(error: unknown, fallback: string): string {
-  if (error instanceof PrintValidationError) return error.message
+  // Filament errors name the spool and what is left on it, which the form cannot know.
+  if (error instanceof PrintValidationError || error instanceof FilamentValidationError)
+    return error.message
   if (error instanceof PolicyError) return 'Not permitted.'
   return fallback
 }

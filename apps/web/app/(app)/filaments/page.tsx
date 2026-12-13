@@ -59,6 +59,8 @@ export default async function FilamentsPage({
   }
 
   const canManage = can(user, 'filament:manage')
+  // `?stock=empty` comes from the dashboard's empty-spool prompt.
+  const initialStock = first(raw.stock) === 'empty' ? 'empty' : 'active'
   // `?add=<colour>&size=<spool>` comes from "Add spool" in the catalogue.
   const addVariant = canManage ? first(raw.add) : undefined
   const [spools, filaments, materials, picks] = await Promise.all([
@@ -70,12 +72,14 @@ export default async function FilamentsPage({
   // The library renders its own header: its "Add spool" action opens a form in the list.
   return (
     <FilamentLibrary
+      key={initialStock}
       spools={spools}
       filaments={filaments}
       canManage={canManage}
       materials={materials}
       initialPick={picks[0] ?? null}
       initialSizeUuid={first(raw.size) ?? null}
+      initialStock={initialStock}
     />
   )
 }

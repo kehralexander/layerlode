@@ -3,6 +3,7 @@ import { schema, type Database } from '@pb/db'
 import type { FilamentSnapshot } from '@pb/db'
 import {
   combineUsage,
+  FilamentOverdrawError,
   FilamentValidationError,
   weight,
   type FilamentInput,
@@ -140,6 +141,23 @@ export async function listSpools(db: FilamentDb): Promise<Spool[]> {
     archived: row.archivedAt != null || byId.get(row.filamentId)!.archived,
   }))
 }
+/**
+ * Active spools with nothing left, for the dashboard's prompt to reweigh or
+ * archive them. Below zero counts too: print logging no longer lets a spool
+ * go negative, but ledgers from before that rule can still hold a deficit, and
+ * those are the spools most in need of a reweigh.
+ */
+export async function countEmptySpools(db: FilamentDb): Promise<number> {
+  const result = await db.execute<{ count: number }>(sql`
+    SELECT count(*)::int AS count
+    FROM filament_spools s JOIN filaments f ON f.id = s.filament_id
+    WHERE s.archived_at IS NULL AND f.archived_at IS NULL
+      AND coalesce((
+        SELECT sum(c.amount_g) FROM filament_stock_changes c WHERE c.spool_id = s.id
+      ), 0) <= 0
+  `)
+  return result.rows[0]!.count
+}
 function spoolValues(input: SpoolInput) {
   return {
     label: text(input.label),
@@ -231,6 +249,11 @@ export async function measureSpool(
   reason: string,
   actorId?: string,
 ) {
+  /*
+   * The target, not the change, is what is checked: a reweigh may raise or
+   * lower a spool by any amount, and it is how a spool left negative by older
+   * versions gets back to a real figure.
+   */
   const target = weight(remainingG, 'Remaining weight')
   if (!text(reason)) throw new FilamentValidationError('Enter a reason for the correction.')
   await db.transaction(async (tx) => {
@@ -381,6 +404,8 @@ export async function reconcilePrintUsage(
       },
     }
   })
+  const changes: (typeof schema.filamentStockChanges.$inferInsert)[] = []
+  const deductions = new Map<string, number>()
   for (const spoolId of [...new Set([...previous, ...usages].map((row) => row.spoolId))].sort()) {
     const before =
       previousStatus === 'in_progress'
@@ -389,8 +414,9 @@ export async function reconcilePrintUsage(
     const after =
       nextStatus === 'in_progress' ? 0 : (usages.find((row) => row.spoolId === spoolId)?.grams ?? 0)
     const delta = Math.round((before - after) * 100) / 100
+    if (delta < 0) deductions.set(spoolId, -delta)
     if (delta)
-      await db.insert(schema.filamentStockChanges).values({
+      changes.push({
         spoolId,
         amountG: String(delta),
         kind: delta < 0 ? 'consumption' : 'reversal',
@@ -399,6 +425,40 @@ export async function reconcilePrintUsage(
         actorId,
       })
   }
+  /*
+   * A spool cannot hold less than nothing, so a print that would take a spool
+   * below zero is refused rather than saved as a negative balance nobody
+   * notices. Only deductions are checked: giving filament back, or an edit
+   * that leaves a spool's share alone, must still work on a spool that went
+   * negative before this rule existed, so its prints stay editable until
+   * someone reweighs it. The spool locks taken above keep these balances
+   * stable until the changes are written, so two prints cannot both pass.
+   */
+  if (deductions.size) {
+    const balances = await db
+      .select({
+        spoolId: schema.filamentStockChanges.spoolId,
+        remainingG: sql<string>`sum(${schema.filamentStockChanges.amountG})`,
+      })
+      .from(schema.filamentStockChanges)
+      .where(inArray(schema.filamentStockChanges.spoolId, [...deductions.keys()]))
+      .groupBy(schema.filamentStockChanges.spoolId)
+    const remaining = new Map(balances.map((row) => [row.spoolId, Number(row.remainingG)]))
+    for (const [spoolId, grams] of deductions) {
+      const available = remaining.get(spoolId) ?? 0
+      if (grams <= available) continue
+      const { name, spoolLabel } = usages.find((row) => row.spoolId === spoolId)!.snapshot
+      const spool = spoolLabel ? `${name} (${spoolLabel})` : name
+      throw new FilamentOverdrawError(
+        available < 0
+          ? `${spool} shows ${available.toLocaleString('en')} g remaining, which cannot be right. Reweigh the spool before recording more use.`
+          : `${spool} has only ${available.toLocaleString('en')} g remaining. Check the spool weight or adjust the filament used.`,
+        spoolId,
+        available,
+      )
+    }
+  }
+  if (changes.length) await db.insert(schema.filamentStockChanges).values(changes)
   await db
     .delete(schema.printFilamentUsage)
     .where(eq(schema.printFilamentUsage.printRunId, printId))

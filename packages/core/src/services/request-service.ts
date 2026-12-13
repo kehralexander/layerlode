@@ -3,7 +3,7 @@ import { customAlphabet } from 'nanoid'
 import type { Database, ProjectPlate } from '@pb/db'
 import { schema } from '@pb/db'
 import { deletePrint, logPrint } from './print-service'
-import { FilamentValidationError } from './filament-fields'
+import { FilamentOverdrawError, FilamentValidationError } from './filament-fields'
 import type { PriceStatus } from './pricing'
 import {
   FilamentRowError,
@@ -972,6 +972,13 @@ export function queueUsage(
  * Logs with the spool usage, or without it when a spool cannot take it — an
  * archived spool, or one deleted since it was picked. The print happened
  * either way, and the history is worth more than the stock line.
+ *
+ * A spool with less left than the request's estimate is the exception: the
+ * print still happened, and refusing it the way a print logged by hand is
+ * refused would leave the queue or the printer's record stuck. Its share is cut to what the spool had, which
+ * keeps the stock at zero rather than below it and leaves the spool showing as
+ * empty, prompting the reweigh that settles the real figure. The other spools
+ * keep their full usage.
  */
 export async function logPrintWithUsage(
   db: Database,
@@ -979,13 +986,27 @@ export async function logPrintWithUsage(
   usage: { spoolId: string; grams: number }[],
 ): Promise<{ id: string }> {
   if (usage.length === 0) return logPrint(db, entry)
-  try {
-    return await logPrint(db, { ...entry, filamentUsage: usage })
-  } catch (error) {
-    if (!(error instanceof FilamentValidationError)) throw error
-    console.warn(`[queue] logged a print without its spool usage: ${error.message}`)
-    return logPrint(db, entry)
+  let rows = usage
+  /*
+   * Each retry cuts the spool that was short. Another print can take from a
+   * cut spool in between, so the attempts are bounded rather than assumed to
+   * end; past the bound the print is logged without usage, as above.
+   */
+  for (let attempt = 0; attempt <= usage.length; attempt++) {
+    try {
+      return await logPrint(db, { ...entry, filamentUsage: rows })
+    } catch (error) {
+      if (!(error instanceof FilamentOverdrawError)) {
+        if (!(error instanceof FilamentValidationError)) throw error
+        console.warn(`[queue] logged a print without its spool usage: ${error.message}`)
+        return logPrint(db, entry)
+      }
+      const left = Math.max(0, Math.floor(error.availableG * 100) / 100)
+      console.warn(`[queue] cut a spool's usage to the ${left} g it had left: ${error.message}`)
+      rows = rows.map((row) => (row.spoolId === error.spoolId ? { ...row, grams: left } : row))
+    }
   }
+  return logPrint(db, entry)
 }
 
 /**

@@ -175,6 +175,10 @@ describe('multi-filament requests and pricing', { tags: ['integration'] }, () =>
         INSERT INTO filament_spools (filament_id, purchase_cost, nominal_weight_g)
         VALUES (${filament.rows[0]!.id}, 20, 1000) RETURNING id`)
       const spoolId = spool.rows[0]!.id
+      // Stock to draw on: a spool is never taken below zero, so an empty one would record 0 g.
+      await db.execute(sql`
+        INSERT INTO filament_stock_changes (spool_id, amount_g, kind, reason)
+        VALUES (${spoolId}, 1000, 'opening', 'Starting filament weight')`)
       try {
         const { id } = await signRequest({ quantity: 2 })
         const rows = (await getRequest(db, id))!.filaments

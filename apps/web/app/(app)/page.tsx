@@ -1,16 +1,18 @@
 import Link from 'next/link'
 import { sql } from 'drizzle-orm'
-import { Boxes, ClipboardList, HardDrive, History, Wrench } from 'lucide-react'
+import { Boxes, ClipboardList, HardDrive, History, TriangleAlert, Wrench } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { PRINT_OUTCOME, type PrintOutcome } from '@/lib/print-outcome'
 import {
   can,
+  countEmptySpools,
   listRequests,
   modelFormatSql,
   modelGeometrySql,
   modelThumbnailSql,
   printerSnapshots,
   printStats,
+  spoolmanEnabled,
   unratedPrints,
   type PrinterSnapshot,
 } from '@pb/core'
@@ -195,22 +197,30 @@ export default async function DashboardPage() {
 
   const canRate = can(policyUser, 'print:log')
 
-  const [stats, prints, models, latestPrints, queued, printers, unrated] = await Promise.all([
-    counts(),
-    printStats(getDb()),
-    recentModels(),
-    recentPrints(),
-    /*
-     * Open requests, most urgent first. This is the one section that is a to-do
-     * list rather than a record, so it sits above the rest — it is the reason
-     * someone opens the dashboard before starting a print.
-     */
-    canQueue
-      ? listRequests(getDb(), { status: ['requested', 'printing'], limit: 5 })
-      : Promise.resolve([]),
-    printerLines(),
-    canRate ? unratedPrints(getDb(), 3) : Promise.resolve([]),
-  ])
+  /*
+   * PrintBench's own spools only: with Spoolman as the inventory those spools
+   * are switched off, and any left over would raise a false alarm.
+   */
+  const watchSpools = can(policyUser, 'filament:view') && !spoolmanEnabled()
+
+  const [stats, prints, models, latestPrints, queued, printers, unrated, emptySpools] =
+    await Promise.all([
+      counts(),
+      printStats(getDb()),
+      recentModels(),
+      recentPrints(),
+      /*
+       * Open requests, most urgent first. This is the one section that is a to-do
+       * list rather than a record, so it sits above the rest — it is the reason
+       * someone opens the dashboard before starting a print.
+       */
+      canQueue
+        ? listRequests(getDb(), { status: ['requested', 'printing'], limit: 5 })
+        : Promise.resolve([]),
+      printerLines(),
+      canRate ? unratedPrints(getDb(), 3) : Promise.resolve([]),
+      watchSpools ? countEmptySpools(getDb()) : Promise.resolve(0),
+    ])
 
   return (
     <>
@@ -219,6 +229,23 @@ export default async function DashboardPage() {
         title={`Welcome, ${user.name.split(' ')[0]}`}
         description="Your print library at a glance."
       />
+
+      {emptySpools > 0 && (
+        <Card className="mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <TriangleAlert
+              aria-hidden="true"
+              className="size-4 shrink-0 text-[var(--color-warning)]"
+            />
+            {emptySpools === 1
+              ? '1 filament spool is empty or needs a correction'
+              : `${NUMBER.format(emptySpools)} filament spools are empty or need a correction`}
+          </p>
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/filaments?stock=empty">Review empty spools</Link>
+          </Button>
+        </Card>
+      )}
 
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Models" value={NUMBER.format(stats.models)} icon={Boxes} href="/models" />

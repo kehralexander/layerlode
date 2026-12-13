@@ -31,6 +31,8 @@ async function manage(action: (actorId: string) => Promise<string | void>): Prom
     revalidatePath('/filaments', 'layout')
     revalidatePath('/models', 'layout')
     revalidatePath('/prints')
+    // The dashboard counts empty spools; a reweigh or archive changes that count.
+    revalidatePath('/')
     return { ok: true, ...(id ? { id } : {}) }
   } catch (error) {
     return {

@@ -124,6 +124,13 @@ export async function restoreFilamentInventory(
         .returning({ id: schema.filamentSpools.id })
       if (added.length) restoredSpools.add(row.id)
     }
+    /*
+     * The ledger goes back exactly as it was, even when it sums below zero (a
+     * backup from before print logging refused overdraws). A restore that
+     * failed, or quietly rewrote stock, over a figure the backup holds would
+     * cost more than it saves; the spool shows as needing a correction, and a
+     * reweigh fixes it as for any other spool.
+     */
     for (const row of backup.changes) {
       if (!restoredSpools.has(row.spoolId)) continue
       await tx

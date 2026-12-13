@@ -113,6 +113,22 @@ export class FilamentValidationError extends Error {
     this.name = 'FilamentValidationError'
   }
 }
+/**
+ * A print would take more from a spool than its ledger says is left. Its own
+ * class so paths that record a print the printer already made (the queue,
+ * printer tracking) can take what is left instead of failing.
+ */
+export class FilamentOverdrawError extends FilamentValidationError {
+  readonly spoolId: string
+  /** The spool's balance before this print; negative on a legacy overdraw. */
+  readonly availableG: number
+  constructor(message: string, spoolId: string, availableG: number) {
+    super(message)
+    this.name = 'FilamentOverdrawError'
+    this.spoolId = spoolId
+    this.availableG = availableG
+  }
+}
 export function weight(value: number, label = 'Weight', positive = false): number {
   if (!Number.isFinite(value) || value < 0 || (positive && value === 0) || value > 99999999) {
     throw new FilamentValidationError(

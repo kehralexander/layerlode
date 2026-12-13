@@ -58,6 +58,7 @@ export function FilamentLibrary({
   materials: catalogMaterials = [],
   initialPick = null,
   initialSizeUuid = null,
+  initialStock = 'active',
 }: {
   spools: Spool[]
   filaments: Filament[]
@@ -66,6 +67,8 @@ export function FilamentLibrary({
   /** A catalogue colour to start a new spool from ("Add spool" in the catalogue). */
   initialPick?: CatalogPick | null
   initialSizeUuid?: string | null
+  /** The stock filter to open with; the dashboard links straight to empty spools. */
+  initialStock?: 'active' | 'empty'
 }) {
   const router = useRouter()
   const [adding, setAdding] = useState(initialPick !== null)
@@ -77,7 +80,7 @@ export function FilamentLibrary({
   const [query, setQuery] = useState('')
   const [material, setMaterial] = useState('')
   const [location, setLocation] = useState('')
-  const [state, setState] = useState('active')
+  const [state, setState] = useState<string>(initialStock)
   const [sort, setSort] = useState<LibrarySort>('name')
   const materials = [...new Set(spools.map((s) => s.filament.material))].sort()
   const locations = [...new Set(spools.map((s) => s.location).filter(Boolean))].sort()
