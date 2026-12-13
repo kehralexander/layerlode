@@ -17,7 +17,7 @@
     "@tus/file-store": "^2.1.2",
     "@tus/server": "^2.4.7",
     "archiver": "^8.0.0",
-    "chokidar": "^6.0.0",
+    "chokidar": "^6.0.1",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
     "pg-copy-streams": "^7.0.0",
@@ -29,6 +29,6 @@
     "@types/pg": "^8.23.1",
     "@types/pg-copy-streams": "^1.2.5",
     "@types/yauzl": "^3.4.0",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   }
 }

@@ -4,7 +4,7 @@
 # Debian slim rather than Alpine — sharp's prebuilt binaries are glibc-linked,
 # and fighting musl to save a few MB is a false economy.
 
-FROM golang:1.26.11-alpine AS go-toolchain
+FROM golang:1.27.5-alpine AS go-toolchain
 
 # Pinned: Node 26.15.0 dies with SIGILL in `npm ci` when the release workflow
 # builds arm64 under QEMU (tonistiigi/binfmt 10.2.3), which failed v0.18.0.
