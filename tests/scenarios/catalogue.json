@@ -703,6 +703,15 @@
       "deployments": ["compose"],
       "source": "b16b8da",
       "bug": "b16b8da"
+    },
+    {
+      "id": "BUG-2175857",
+      "title": "Logging more filament than a spool holds could make its stock negative",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "2175857",
+      "bug": "2175857"
     }
   ]
 }
