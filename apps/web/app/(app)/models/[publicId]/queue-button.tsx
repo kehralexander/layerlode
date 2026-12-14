@@ -100,12 +100,15 @@ export function QueueButton({
     setHint(suggestion ? suggestionHint(suggestion.source) : null)
   }
 
-  /** A multi-colour plate gets a row per colour, filled in from the file. */
+  /**
+   * A multi-colour plate gets a row per colour, filled in from the file; a
+   * single-colour one starts at what it was sliced in.
+   */
   async function loadTools(nextFileId: string) {
     toolsFor.current = nextFileId
     const { tools } = nextFileId ? await filamentsForFile(modelId, nextFileId) : { tools: null }
     if (toolsFor.current !== nextFileId) return
-    setFilamentRows((rows) => withFileTools(rows, tools))
+    setFilamentRows((rows) => withFileTools(rows, tools, { prefillSingle: true }))
     setPickerKey((key) => key + 1)
   }
 

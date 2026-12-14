@@ -10,6 +10,7 @@ import {
   mergeFilaments,
   parseEstimate,
   pickNotes,
+  rowNamesFilament,
   type MatchableFilament,
   type PickNote,
   type RequestFilament,
@@ -119,8 +120,23 @@ export function filamentsInput(rows: readonly FilamentValue[]): RequestFilamentI
 export function withFileTools(
   rows: readonly FilamentValue[],
   tools: readonly GcodeTool[] | null,
+  {
+    prefillSingle = false,
+  }: {
+    /**
+     * Start a single-tool file's open row at what it was sliced in, instead
+     * of "any". For a new request: it was sliced for that filament, so that
+     * is the likeliest answer, and "any" is one click away. The server keeps
+     * a blank single-tool row blank (see mergeFilaments), so this is only
+     * ever a default in the form, never something saved behind its back.
+     */
+    prefillSingle?: boolean
+  } = {},
 ): FilamentValue[] {
-  const current: RequestFilament[] = filamentsInput(rows).map((row) => ({
+  // A row still exactly as the previous file prefilled it says nothing of its
+  // own: drop it, or switching files would carry the old slice to the new one.
+  const asked = prefillSingle ? rows.filter((row) => !isOnlyItsSlice(row)) : rows
+  const current: RequestFilament[] = filamentsInput(asked).map((row) => ({
     tool: row.tool ?? null,
     material: row.material ?? null,
     colorHex: row.colorHex ?? null,
@@ -133,7 +149,32 @@ export function withFileTools(
   const named = current.filter(
     (row) => row.material || row.colorHex || row.colorName || row.spoolmanSpoolId || row.spoolId,
   )
-  return withSliced(filamentsFrom(mergeFilaments(named, tools ?? [])), tools)
+  const merged = withSliced(filamentsFrom(mergeFilaments(named, tools ?? [])), tools)
+  const only = merged.length === 1 ? merged[0]! : null
+  if (prefillSingle && only?.sliced && only.tool != null && !rowNamesFilament(only)) {
+    return [
+      {
+        ...only,
+        material: only.sliced.material ?? '',
+        colorHex: only.sliced.colorHex?.toLowerCase() ?? '',
+        // Not a colour the requester asked for, so not ranked against as one.
+        requested: null,
+      },
+    ]
+  }
+  return merged
+}
+
+/** Whether a row names nothing beyond what its tool was sliced in. */
+function isOnlyItsSlice(row: FilamentValue): boolean {
+  return (
+    row.sliced != null &&
+    row.spoolId == null &&
+    row.spoolmanSpoolId == null &&
+    !row.colorName.trim() &&
+    row.material === (row.sliced.material ?? '') &&
+    row.colorHex === (row.sliced.colorHex?.toLowerCase() ?? '')
+  )
 }
 
 /**
