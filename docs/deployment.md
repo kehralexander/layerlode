@@ -220,7 +220,7 @@ without it they fall back to `SPOOLMAN_URL`.
 
 ### The whole instance, from the UI
 
-**Manage → Backup** downloads one `.pbbackup` file holding everything the
+**Settings → Backup** downloads one `.pbbackup` file holding everything the
 instance knows: accounts, libraries, models, tags, collections, print history,
 printers, settings and the audit trail. Restoring it makes another PrintBench a
 copy of this one.
@@ -245,7 +245,7 @@ To restore:
 - **On a new server**, open it for the first time and choose _Restore from a
   backup_ on the setup screen. There is nothing to replace, and you sign in
   with an account from the backup.
-- **Over an existing instance**, use Manage → Backup → Restore. This replaces
+- **Over an existing instance**, use Settings → Backup → Restore. This replaces
   everything and signs everyone out. It either completes or changes nothing:
   the database is rebuilt in a single transaction.
 
@@ -255,7 +255,7 @@ models show as missing until the mount matches; nothing is deleted meanwhile.
 
 ### Scheduled backups to S3
 
-**Manage → Backup → Scheduled backups** writes the same backup to one of your S3
+**Settings → Backup → Scheduled backups** writes the same backup to one of your S3
 connections on a schedule (daily, weekly, twice a day, or a cron of your own, in
 the server's time zone), keeping the newest N. Library files are never
 included; photos and stored credentials always are. The bucket needs a prefix of
@@ -415,14 +415,14 @@ requests at all. Nothing else in the app depends on it.
 uses.
 
 **Scanning does nothing.** Check the library has scanning enabled and a
-schedule (Manage → Libraries). Scheduled scans are fast scans, which trust
+schedule (Settings → Libraries). Scheduled scans are fast scans, which trust
 directory timestamps; run a deep scan by hand if files were edited in place.
 
 **Thumbnails never appear.** The worker renders them. Check its logs; a
 reconcile sweep re-enqueues anything left pending every 15 minutes, so a
 missing thumbnail should heal itself within that window.
 
-**A scan aborted.** That is deliberate. Look at Manage → Libraries for the
+**A scan aborted.** That is deliberate. Look at Settings → Libraries for the
 reason. `mass_disappearance` means more than 20% of models vanished at once,
 which is nearly always an unmounted drive rather than a deletion.
 
