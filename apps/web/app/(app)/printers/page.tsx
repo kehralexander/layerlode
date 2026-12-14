@@ -11,6 +11,7 @@ import {
   spoolmanEnabled,
   listRequests,
   getSettings,
+  hasCamera,
   heldForRequester,
   loadNextHints,
   matchLibraryFile,
@@ -42,6 +43,7 @@ import {
 import { readPrintersLive } from '@/lib/printer-live'
 import { pickSort } from '@/lib/sort'
 import { ChangeSpool } from '@/components/printer/change-spool'
+import { PrinterCamera } from '@/components/printer/printer-camera'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Printer status' }
@@ -79,6 +81,9 @@ export default async function PrintersPage({
   const canManage = can(user, 'printhost:manage')
   // Changing spools writes to the printer, as sending a print does.
   const canChangeSpools = can(user, 'printhost:send') && spoolmanEnabled()
+  // Watching is its own permission: a live view of the room, not of a model.
+  const canWatch = can(user, 'printhost:camera')
+  const canStartCamera = can(user, 'printhost:send')
   const db = getDb()
   const hosts = await db.select().from(schema.printHosts).orderBy(schema.printHosts.name)
 
@@ -183,6 +188,7 @@ export default async function PrintersPage({
               hostId={host.id}
               name={host.name}
               canChangeSpools={canChangeSpools && host.protocol === 'kx-bridge'}
+              camera={canWatch && hasCamera(host.protocol) ? { canStart: canStartCamera } : null}
               spools={spools}
               status={statuses[index]!}
               file={files[index] ?? null}
@@ -229,6 +235,7 @@ function PrinterCard({
   hostId,
   name,
   canChangeSpools,
+  camera,
   spools,
   status,
   file,
@@ -239,6 +246,8 @@ function PrinterCard({
 }: {
   hostId: string
   name: string
+  /** Its camera, when it has one and this person may watch it. */
+  camera: { canStart: boolean } | null
   /** A KX-Bridge printer, Spoolman configured, and someone allowed to. */
   canChangeSpools: boolean
   spools: Map<number, SpoolmanSpool>
@@ -352,6 +361,8 @@ function PrinterCard({
           {status.bed && <>Bed {temperature(status.bed)}</>}
         </p>
       )}
+
+      {camera && <PrinterCamera hostId={hostId} printerName={name} canStart={camera.canStart} />}
     </Card>
   )
 }

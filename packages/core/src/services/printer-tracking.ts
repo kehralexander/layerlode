@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import type { Database } from '@pb/db'
 import { logPrint } from './print-service'
 import type { PrinterStatus } from './printer-status'
+import type { PrintHostProtocol } from './print-hosts'
 import { logPrintWithUsage, plateFilamentG, queueUsage } from './request-service'
 import type { RequestFilament } from './request-filaments'
 import { sliceSourceByRemoteName } from '../slicing/slice-service'
@@ -421,6 +422,7 @@ function roundOrNull(value: number | undefined | null): number | null {
 export interface PrinterSnapshot {
   id: string
   name: string
+  protocol: PrintHostProtocol
   /** The worker's last reading; null before it has read this printer at all. */
   status: PrinterStatus | null
   /** Whether that reading is recent enough to act on. */
@@ -434,16 +436,18 @@ export async function printerSnapshots(db: Database): Promise<PrinterSnapshot[]>
   const rows = await db.execute<{
     id: string
     name: string
+    protocol: PrintHostProtocol
     status: PrinterStatus | null
     fresh: boolean | null
     age_sec: number | null
   }>(sql`
-    SELECT id, name, status, (status_at > now() - interval '2 minutes') AS fresh,
+    SELECT id, name, protocol, status, (status_at > now() - interval '2 minutes') AS fresh,
            extract(epoch FROM now() - status_at)::float AS age_sec
     FROM print_hosts ORDER BY name`)
   return rows.rows.map((row) => ({
     id: row.id,
     name: row.name,
+    protocol: row.protocol,
     status: row.status,
     fresh: row.fresh === true,
     ageSec: row.age_sec,

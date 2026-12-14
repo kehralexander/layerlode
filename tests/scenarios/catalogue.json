@@ -24,6 +24,7 @@
     "core/policy",
     "core/pricing",
     "core/printables",
+    "core/printer-camera",
     "core/printer-status",
     "core/printer-tracking",
     "core/queue-plan",
@@ -73,6 +74,7 @@
     "web/printer-project-reading",
     "web/queue-grouping",
     "web/slicer-summaries",
+    "worker/camera-relay",
     "worker/download-tokens",
     "worker/memory-diagnostics",
     "worker/model-target",
@@ -454,6 +456,14 @@
       "tier": "nightly",
       "deployments": ["compose"],
       "source": "guide/print-queue.md"
+    },
+    {
+      "id": "PRINTER-004",
+      "title": "I watch a printer's camera from the printer page, and a viewer cannot",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/slicers-and-printers.md"
     },
     {
       "id": "QUEUE-001",

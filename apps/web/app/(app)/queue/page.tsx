@@ -12,6 +12,7 @@ import {
   requestPrinterFit,
   formatEstimate,
   getSettings,
+  hasCamera,
   closeness,
   closestFilaments,
   isLooseWish,
@@ -120,6 +121,9 @@ export default async function QueuePage({
     printerSnapshots(db),
     getSettings(db),
   ])
+  // A live view of the room needs its own permission; see printers/page.tsx.
+  const canWatch = can(user, 'printhost:camera')
+  const canStartCamera = can(user, 'printhost:send')
   // Prices are for whoever does the charging; a viewer may be the one charged.
   const canBill = pricing.enabled && can(policyUser, 'billing:manage')
   const billing: QueueBilling | null = canBill
@@ -431,6 +435,10 @@ export default async function QueuePage({
           upNext: matching[0] ? partName(matching[0]) : null,
           matching: matching.length,
           waiting: waitingRows.length,
+          camera:
+            canWatch && hasCamera(snapshot.protocol)
+              ? { hostId: snapshot.id, canStart: canStartCamera }
+              : null,
         }
       : null
     return { row, part, printer }

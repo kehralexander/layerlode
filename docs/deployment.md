@@ -216,6 +216,59 @@ without it they fall back to `SPOOLMAN_URL`.
 
 ---
 
+## Printer cameras
+
+A KX-Bridge printer's camera can be watched from its card on _Printers_ and
+from the printing-now card in the queue (_Show camera_; nothing connects until
+someone clicks it). Other printer types show no camera control yet.
+
+**The worker relays the picture.** The browser never talks to the bridge: it
+asks the web app for a link, which checks who is asking and signs a link valid
+for five minutes, and fetches the stream from the worker at `/api/camera/`. The
+worker reads the printer's endpoint and API key itself, opens one connection
+to the bridge however many people watch, and closes it about ten seconds after
+the last viewer leaves. A viewer on a slow connection gets fewer frames, not a
+growing buffer. The page renews its link before it expires, so taking away
+someone's access ends their view within five minutes.
+
+**Routing.** The bundled nginx image sends `/api/camera/` to the worker. If you
+run your own reverse proxy in front of the web and worker containers instead,
+add a location like the others that go to the worker, with buffering off so
+frames are not held back:
+
+```nginx
+location /api/camera/ {
+    proxy_pass http://worker:3001;
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
+}
+```
+
+Without it the camera shows "The camera is not available." In development,
+`npm run dev` forwards the path to the worker itself.
+
+**Permissions.** Watching needs the new `printhost:camera` permission: members
+and admins, not viewers. A viewer can still follow printer status, but a
+camera shows the room, which is often someone's home. Public share pages never
+show a camera.
+
+**Camera off.** When the bridge has no picture (the printer has not reported a
+camera, or it is switched off) the card says _Camera is off_. Members and
+admins, who may send prints, also get _Turn camera on_, which asks the bridge
+to start it (`POST /api/camera/start`) and is recorded in the audit log.
+PrintBench never turns a camera off: others may be watching, and KX-Bridge's
+stop also suppresses its automatic start for the rest of the print. To have
+the camera on whenever the printer prints, set `camera_on_print` in
+KX-Bridge's settings.
+
+**Keep the bridge private.** KX-Bridge has no authentication on any endpoint,
+the camera included, and the same port can start prints. Do not publish its
+port (7125 by default) to the internet or an untrusted network. PrintBench only
+needs to reach it from the worker and web containers, for example over the
+Compose network or your LAN.
+
+---
+
 ## Backups
 
 ### The whole instance, from the UI

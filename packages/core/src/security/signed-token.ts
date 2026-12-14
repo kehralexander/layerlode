@@ -12,7 +12,14 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
  * file cannot be replayed against the upload endpoint. Every token expires.
  */
 
-export type TokenPurpose = 'file' | 'zip' | 'upload' | 'backup-export' | 'backup-restore'
+export type TokenPurpose =
+  | 'file'
+  | 'zip'
+  | 'upload'
+  | 'backup-export'
+  | 'backup-restore'
+  // Watching a printer's camera through the worker; the subject is the printer.
+  | 'camera'
 
 export interface SignedToken {
   token: string

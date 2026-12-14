@@ -26,10 +26,10 @@ const config: NextConfig = {
   logging: { serverFunctions: false },
 
   /*
-   * ZIP downloads are built by the worker process, not this one. In production
-   * nginx routes /api/download/ there; in development there is no proxy, so
-   * Next forwards it instead. Without this the button 404s in dev only, which
-   * is a confusing way to find out.
+   * ZIP downloads, uploads, backups and printer cameras are served by the
+   * worker process, not this one. In production nginx routes them there; in
+   * development there is no proxy, so Next forwards them instead. Without this
+   * the button 404s in dev only, which is a confusing way to find out.
    */
   async rewrites() {
     const worker = process.env.WORKER_URL ?? 'http://localhost:3001'
@@ -40,6 +40,7 @@ const config: NextConfig = {
       { source: '/api/upload', destination: `${worker}/api/upload` },
       { source: '/api/upload/:path*', destination: `${worker}/api/upload/:path*` },
       { source: '/api/backup/:path*', destination: `${worker}/api/backup/:path*` },
+      { source: '/api/camera/:path*', destination: `${worker}/api/camera/:path*` },
     ]
   },
 }

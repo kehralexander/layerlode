@@ -9,9 +9,9 @@
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { mkdirSync, readFileSync } from 'node:fs'
-import { sql } from 'drizzle-orm'
-import { installLogCapture, loadRootEnv } from '@pb/core'
-import { createDb } from '@pb/db'
+import { eq, sql } from 'drizzle-orm'
+import { decryptSecret, installLogCapture, loadRootEnv } from '@pb/core'
+import { createDb, schema } from '@pb/db'
 import { JOB, getQueue, type JobHandler, type JobName } from '@pb/jobs'
 import { withMemoryDiagnostics } from './memory-diagnostics'
 import { handleLibraryScan } from './jobs/scan'
@@ -31,6 +31,7 @@ import { handlePrintSlice, publishCatalog } from './jobs/slice'
 import { handleFilamentCatalogSync } from './jobs/filament-catalog'
 import { handleZipRequest } from './http/zip'
 import { handleUploadRequest } from './http/upload'
+import { createCameraRelay } from './http/camera'
 import { createBackupHandler } from './backup/http'
 import { runBucketBackup } from './backup/scheduled'
 import { activeWatchCount, startWatchReconciler } from './watch/watcher'
@@ -87,6 +88,29 @@ const backup = createBackupHandler({
   resume: resumeWork,
 })
 
+/*
+ * Printer cameras, relayed so the bridge's address and key stay here. The
+ * printer is read for each new viewer, so a changed endpoint or key applies
+ * to the next connection.
+ */
+const cameras = createCameraRelay({
+  findHost: async (hostId) => {
+    const [host] = await db
+      .select()
+      .from(schema.printHosts)
+      .where(eq(schema.printHosts.id, hostId))
+      .limit(1)
+    if (!host) return null
+    return {
+      id: host.id,
+      name: host.name,
+      protocol: host.protocol,
+      endpoint: host.endpoint,
+      apiKey: decryptSecret(host.credentials),
+    }
+  },
+})
+
 const server = createServer((req, res) => {
   // Named pathname, not path: `path` is the node module imported above.
   const pathname = (req.url ?? '').split('?')[0] ?? ''
@@ -108,6 +132,19 @@ const server = createServer((req, res) => {
       if (!res.headersSent) {
         res.writeHead(500, { 'content-type': 'text/plain' })
         res.end('Download failed')
+      } else {
+        res.destroy()
+      }
+    })
+    return
+  }
+
+  if (pathname.startsWith('/api/camera/')) {
+    cameras.handle(req, res).catch((error) => {
+      console.error('[camera] unhandled failure:', error)
+      if (!res.headersSent) {
+        res.writeHead(502, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ error: 'unavailable' }))
       } else {
         res.destroy()
       }
@@ -233,6 +270,8 @@ async function startWork(): Promise<void> {
 
 /** Stops handlers and watchers, waiting for running jobs to finish. */
 async function pauseWork(): Promise<void> {
+  // The printers they show may not exist in the database being restored.
+  cameras.closeAll()
   await stopWatching?.()
   stopWatching = undefined
   await stopPrinters?.()
@@ -284,6 +323,8 @@ async function shutdown(signal: string): Promise<void> {
     console.log(`[worker] closing ${activeWatchCount()} filesystem watcher(s)`)
     await stopWatching?.()
     await stopPrinters?.()
+    // A camera stream never ends on its own, and close() waits for every open response.
+    cameras.closeAll()
     await new Promise<void>((resolve) => server.close(() => resolve()))
     await queue.stop()
     console.log('[worker] clean shutdown')

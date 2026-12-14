@@ -69,6 +69,17 @@ describe('can', () => {
     expect(can(member, 'settings:manage')).toBe(false)
   })
 
+  /*
+   * A camera shows the room, which is often someone's home. A viewer may
+   * follow the printers' status but not look in.
+   */
+  it('lets members watch a printer camera, and keeps viewers out', () => {
+    expect(can(viewer, 'model:view')).toBe(true)
+    expect(can(viewer, 'printhost:camera')).toBe(false)
+    expect(can(member, 'printhost:camera')).toBe(true)
+    expect(can(admin, 'printhost:camera')).toBe(true)
+  })
+
   it('lets admins do everything', () => {
     for (const action of Object.keys(ACTION_MINIMUM_ROLE) as Action[]) {
       expect(can(admin, action)).toBe(true)

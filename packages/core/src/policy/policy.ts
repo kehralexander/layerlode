@@ -48,6 +48,7 @@ export type Action =
   | 'scan:trigger'
   | 'problem:resolve'
   | 'printhost:send'
+  | 'printhost:camera'
   // Administration
   | 'library:manage'
   | 'printhost:manage'
@@ -100,6 +101,13 @@ const MINIMUM: Record<Action, Role> = {
   'scan:trigger': ROLES.member,
   'problem:resolve': ROLES.member,
   'printhost:send': ROLES.member,
+  /*
+   * A live picture of the workshop, which is often someone's home. Not
+   * 'model:view': a viewer may follow the printers' progress without being
+   * able to look into the room. Turning a camera on writes to the printer and
+   * needs 'printhost:send' as well.
+   */
+  'printhost:camera': ROLES.member,
 
   'library:manage': ROLES.admin,
   'printhost:manage': ROLES.admin,

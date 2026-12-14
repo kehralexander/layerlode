@@ -7,6 +7,7 @@ import { Check } from 'lucide-react'
 import type { FilamentSlot } from '@pb/core'
 import { formatEstimate } from '@pb/core/requests'
 import { ClockTime } from '@/components/ui/clock-time'
+import { PrinterCamera } from '@/components/printer/printer-camera'
 import { cn } from '@/lib/cn'
 import { partNameFromFile } from './grouping'
 import {
@@ -28,6 +29,8 @@ export interface PrinterFooter {
   /** Waiting parts that match what is loaded. */
   matching: number
   waiting: number
+  /** Its camera, when it has one and this person may watch it. */
+  camera: { hostId: string; canStart: boolean } | null
 }
 
 /**
@@ -217,6 +220,18 @@ export function PrintingNow({
               )}
             </span>
           )}
+        </div>
+      )}
+
+      {/* Collapsed until asked for: the queue is open all day, the camera is not. */}
+      {printer?.camera && (
+        <div className="border-t border-[var(--color-border)] px-4 py-1.5">
+          <PrinterCamera
+            hostId={printer.camera.hostId}
+            printerName={live?.printerName ?? 'Printer'}
+            canStart={printer.camera.canStart}
+            className="max-w-xl py-1"
+          />
         </div>
       )}
     </section>
