@@ -29,6 +29,29 @@
   animation: activity-exit 300ms ease-in both;
 }
 
+/*
+ * The printing-now card's wash: solid up to how far the print is, then a wide
+ * soft fade, so the whole card reads as progress from across the room without
+ * a hard edge. At 0% it is the gentle wash the card always had; at 100% the
+ * header is tinted end to end. Registered so it eases between readings
+ * instead of jumping (a gradient's stops cannot transition otherwise).
+ */
+@property --print-progress {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+.print-progress-wash {
+  background: linear-gradient(
+    90deg,
+    var(--color-accent-soft) 0%,
+    color-mix(in oklch, var(--color-accent-soft) 92%, var(--color-accent)) var(--print-progress),
+    color-mix(in oklch, var(--color-accent-soft) 45%, transparent) calc(var(--print-progress) + 14%),
+    transparent calc(var(--print-progress) + 32%)
+  );
+  transition: --print-progress 1s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .activity-enter,
   .activity-exit {

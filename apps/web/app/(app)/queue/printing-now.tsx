@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
@@ -91,7 +91,17 @@ export function PrintingNow({
       aria-label={`${where}: ${request.title}`}
       className="overflow-hidden rounded-[var(--radius-card)] border border-[color-mix(in_oklch,var(--color-accent)_45%,var(--color-border))] bg-[var(--color-surface)]"
     >
-      <div className="flex flex-wrap items-center gap-4 bg-[linear-gradient(90deg,var(--color-accent-soft),transparent_65%)] px-4 py-3.5">
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-4 px-4 py-3.5',
+          progress != null
+            ? 'print-progress-wash'
+            : 'bg-[linear-gradient(90deg,var(--color-accent-soft),transparent_65%)]',
+        )}
+        style={
+          progress != null ? ({ '--print-progress': `${progress}%` } as CSSProperties) : undefined
+        }
+      >
         <RequestThumb request={request} className="size-14" />
         <div className="min-w-0 flex-1 basis-64">
           <p className="flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wider text-[var(--color-accent)]">
@@ -123,21 +133,6 @@ export function PrintingNow({
               <PriceTag price={request.price} currency={context.billing.currency} />
             )}
           </p>
-          {progress != null && (
-            <div
-              role="progressbar"
-              aria-valuenow={progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Progress"
-              className="mt-2 h-1.5 max-w-md overflow-hidden rounded-full bg-[var(--color-surface-2)]"
-            >
-              <div
-                className="h-full rounded-full bg-[var(--color-accent)] transition-[width]"
-                style={{ width: `${Math.max(1.5, progress)}%` }}
-              />
-            </div>
-          )}
           {error && <p className="mt-1 text-xs text-[var(--color-danger)]">{error}</p>}
         </div>
         <div className="text-right">
@@ -169,8 +164,34 @@ export function PrintingNow({
         />
       </div>
 
+      {/*
+       * Progress runs the full width of the card's edge, not a short bar under
+       * the title: a bar that stops halfway across reads as the finish line.
+       * It doubles as the divider above the loaded strip.
+       */}
+      {progress != null && (
+        <div
+          role="progressbar"
+          aria-valuenow={progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Progress"
+          className="relative h-[3px] bg-[color-mix(in_oklch,var(--color-border)_80%,transparent)]"
+        >
+          <div
+            className="absolute inset-y-0 left-0 rounded-r-full bg-[var(--color-accent)] shadow-[0_0_10px_color-mix(in_oklch,var(--color-accent)_70%,transparent)] transition-[width] duration-1000"
+            style={{ width: `${Math.max(0.6, progress)}%` }}
+          />
+        </div>
+      )}
+
       {printer && (printer.slots.length > 0 || printer.upNext) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--color-border)] px-4 py-2 text-xs text-[var(--color-ink-muted)]">
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-xs text-[var(--color-ink-muted)]',
+            progress == null && 'border-t border-[var(--color-border)]',
+          )}
+        >
           {printer.slots.length > 0 && (
             <>
               <span className="text-[var(--color-ink-faint)]">Loaded</span>
