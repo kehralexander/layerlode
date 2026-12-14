@@ -5,20 +5,39 @@ import type { Route } from 'next'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/cn'
 
-export interface DiagnosticsTab {
+export interface SectionTab {
   href: Route
   label: string
 }
 
-export function DiagnosticsTabs({ tabs }: { tabs: DiagnosticsTab[] }) {
+/**
+ * A row of tabs across the top of a section whose pages are each a route:
+ * Settings, and Diagnostics inside it.
+ *
+ * With `rootExact`, the first tab is the section root (`/admin/health` under
+ * `/admin/health/logs`), so it only matches exactly.
+ */
+export function SectionTabs({
+  tabs,
+  label,
+  rootExact = false,
+  className,
+}: {
+  tabs: SectionTab[]
+  label: string
+  rootExact?: boolean
+  className?: string
+}) {
   const pathname = usePathname()
-  // The first tab is the section root, so it only matches exactly.
-  const root = tabs[0]?.href
+  const root = rootExact ? tabs[0]?.href : undefined
 
   return (
     <nav
-      aria-label="Diagnostics"
-      className="mb-6 flex gap-1 overflow-x-auto border-b border-[var(--color-border)]"
+      aria-label={label}
+      className={cn(
+        'mb-6 flex gap-1 overflow-x-auto border-b border-[var(--color-border)]',
+        className,
+      )}
     >
       {tabs.map((tab) => {
         const active = tab.href === root ? pathname === tab.href : pathname.startsWith(tab.href)

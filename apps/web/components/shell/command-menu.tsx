@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { Route } from 'next'
 import { Command } from 'cmdk'
 import { Boxes, FolderTree, Loader2, Search, Tag, User } from 'lucide-react'
-import { NAV_SECTIONS } from './nav'
+import { NAV_SECTIONS } from './nav-items'
 
 interface QuickHit {
   kind: 'model' | 'creator' | 'tag' | 'collection'

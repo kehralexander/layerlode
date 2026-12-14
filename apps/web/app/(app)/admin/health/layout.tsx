@@ -1,6 +1,6 @@
 import { can } from '@pb/core'
 import { getSessionUser } from '@pb/auth'
-import { DiagnosticsTabs, type DiagnosticsTab } from './diagnostics-tabs'
+import { SectionTabs, type SectionTab } from '@/components/shell/section-tabs'
 
 /**
  * Diagnostics: library health, plus the three views for whoever runs the
@@ -14,7 +14,7 @@ export default async function DiagnosticsLayout({ children }: { children: React.
   const user = await getSessionUser()
   const subject = { id: user?.id ?? '', role: user?.role ?? null, banned: user?.banned ?? false }
 
-  const tabs: DiagnosticsTab[] = []
+  const tabs: SectionTab[] = []
   if (can(subject, 'library:manage')) tabs.push({ href: '/admin/health', label: 'Health' })
   if (can(subject, 'diagnostics:view')) {
     tabs.push(
@@ -26,7 +26,7 @@ export default async function DiagnosticsLayout({ children }: { children: React.
 
   return (
     <>
-      {tabs.length > 1 && <DiagnosticsTabs tabs={tabs} />}
+      {tabs.length > 1 && <SectionTabs tabs={tabs} label="Diagnostics" rootExact />}
       {children}
     </>
   )

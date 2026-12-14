@@ -13,6 +13,7 @@ import {
   Heart,
   History,
   Home,
+  Library,
   Printer,
   PrinterCheck,
   Search,
@@ -23,33 +24,14 @@ import {
   UserCog,
   Users,
   Wallet,
+  type LucideIcon,
 } from 'lucide-react'
-import type { Route } from 'next'
-import type { Action } from '@pb/core/policy'
 import { cn } from '@/lib/cn'
+import { isUnder, type NavIcon, type NavItem } from './nav-items'
 
-interface NavItemBase {
-  label: string
-  icon: keyof typeof ICONS
-  /** Hidden unless the signed-in user has this permission. */
-  requires?: Action
-  /**
-   * What this item's count pill is counting, for screen readers. Lives with
-   * the nav definition so NavLink itself stays generic.
-   */
-  countLabel?: string
-}
-
-/**
- * Discriminated so an unbuilt route cannot be linked to by accident: `soon`
- * entries take a plain string and only ever render as inert text, while real
- * entries take a typed Route that must exist.
- */
-export type NavItem =
-  (NavItemBase & { soon: true; href: string }) | (NavItemBase & { soon?: false; href: Route })
-
-const ICONS = {
+const ICONS: Record<NavIcon, LucideIcon> = {
   home: Home,
+  library: Library,
   queue: ClipboardList,
   search: Search,
   boxes: Boxes,
@@ -71,63 +53,6 @@ const ICONS = {
   billing: Wallet,
 }
 
-export const NAV_SECTIONS: { title?: string; items: NavItem[] }[] = [
-  {
-    items: [
-      { href: '/', label: 'Dashboard', icon: 'home' },
-      { href: '/models', label: 'Models', icon: 'boxes' },
-      {
-        href: '/queue',
-        label: 'Print queue',
-        icon: 'queue',
-        requires: 'request:create',
-        countLabel: 'still to print',
-      },
-      { href: '/billing', label: 'Billing', icon: 'billing', requires: 'billing:manage' },
-      { href: '/printers', label: 'Printer status', icon: 'printer', requires: 'model:view' },
-      { href: '/upload', label: 'Upload', icon: 'upload', requires: 'file:upload' },
-    ],
-  },
-  {
-    title: 'Browse',
-    items: [
-      { href: '/creators', label: 'Creators', icon: 'users' },
-      { href: '/collections', label: 'Collections', icon: 'folder' },
-      { href: '/tags', label: 'Tags', icon: 'tags' },
-      { href: '/lists', label: 'Liked', icon: 'heart' },
-      { href: '/filaments', label: 'Filaments', icon: 'spool', requires: 'filament:view' },
-      { href: '/prints', label: 'Print history', icon: 'history' },
-    ],
-  },
-  {
-    title: 'Manage',
-    items: [
-      { href: '/admin/libraries', label: 'Libraries', icon: 'drive', requires: 'library:manage' },
-      { href: '/admin/storage', label: 'Storage', icon: 'cloud', requires: 'library:manage' },
-      {
-        href: '/admin/printers',
-        label: 'Printers',
-        icon: 'printerAdmin',
-        requires: 'printhost:manage',
-      },
-      {
-        href: '/admin/health',
-        label: 'Diagnostics',
-        icon: 'health',
-        requires: 'library:manage',
-      },
-      { href: '/admin/users', label: 'Users', icon: 'people', requires: 'user:manage' },
-      { href: '/admin/backup', label: 'Backup', icon: 'backup', requires: 'instance:backup' },
-      {
-        href: '/admin/settings',
-        label: 'System settings',
-        icon: 'settings',
-        requires: 'settings:manage',
-      },
-    ],
-  },
-]
-
 /**
  * Counts shown as a pill on a nav item, keyed by href.
  *
@@ -139,7 +64,7 @@ export type NavCounts = Partial<Record<string, number>>
 export function NavLink({ item, count }: { item: NavItem; count?: number }) {
   const pathname = usePathname()
   const Icon = ICONS[item.icon]
-  const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
+  const active = isUnder(pathname, item.match ?? item.href)
 
   if (item.soon === true) {
     return (
