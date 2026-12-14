@@ -29,6 +29,7 @@ import {
 import { formatMoney, type PriceStatus } from '@pb/core/pricing'
 import type { FilamentSlot, LivePrint, LoadedVerdict, RequestSlice } from '@pb/core'
 import { Badge } from '@/components/ui/badge'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Swatch } from '@/components/ui/swatch'
 import { Button } from '@/components/ui/button'
 import {
@@ -198,6 +199,8 @@ export interface QueueRow {
   modelName: string | null
   modelMissing: boolean
   thumbFileId: string | null
+  /** The chosen file's own picture, when it has one: what will actually print. */
+  fileThumbFileId: string | null
   filename: string | null
   /** True when the signed-in user raised this one. */
   mine: boolean
@@ -652,20 +655,79 @@ export function dragProps(drag: RowDrag | undefined) {
   }
 }
 
-/** A request's picture: the model's thumbnail, else its status. */
+/**
+ * A request's picture: its file's own, else the model's, else its status.
+ *
+ * The file comes first because the queue is about what will print: a model
+ * with a bottle and a label prints as two plates, and only the plate's
+ * picture says which this is. `of="model"` keeps to the model, for a group
+ * header that stands for every part at once.
+ *
+ * Hovering, or focusing, a file's picture shows it large: at 40 px a plate is
+ * a shape, and the reason to look is to recognise the part. The large one is
+ * portalled, since the group card clips its rows.
+ */
 export function RequestThumb({
   request,
   className,
+  of = 'file',
 }: {
-  request: Pick<QueueRow, 'thumbFileId' | 'status'>
+  request: Pick<QueueRow, 'thumbFileId' | 'fileThumbFileId' | 'status'>
   className?: string
+  of?: 'file' | 'model'
 }) {
+  const [peek, setPeek] = useState(false)
   const meta = STATUS_META[request.status]
   const Icon = meta.icon
-  return request.thumbFileId ? (
+  const fileThumb = of === 'file' ? request.fileThumbFileId : null
+  const src = fileThumb ?? request.thumbFileId
+  if (fileThumb) {
+    return (
+      <Popover open={peek} onOpenChange={setPeek}>
+        <PopoverAnchor asChild>
+          <button
+            type="button"
+            aria-label="Show the plate larger"
+            onPointerEnter={() => setPeek(true)}
+            onPointerLeave={() => setPeek(false)}
+            onFocus={() => setPeek(true)}
+            onBlur={() => setPeek(false)}
+            className={cn(
+              'size-10 shrink-0 cursor-zoom-in overflow-hidden rounded-[var(--radius-control)] bg-[var(--color-surface-2)]',
+              'focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:outline-none',
+              className,
+            )}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/files/${fileThumb}/thumb`}
+              alt=""
+              className="size-full object-contain"
+            />
+          </button>
+        </PopoverAnchor>
+        <PopoverContent
+          side="right"
+          align="center"
+          className="pointer-events-none p-1.5"
+          // A peek, not a dialog: focus stays where it was.
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/api/files/${fileThumb}/thumb`}
+            alt=""
+            className="size-60 rounded-[var(--radius-control)] bg-[var(--color-surface-2)] object-contain"
+          />
+        </PopoverContent>
+      </Popover>
+    )
+  }
+  return src ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={`/api/files/${request.thumbFileId}/thumb`}
+      src={`/api/files/${src}/thumb`}
       alt=""
       className={cn(
         'size-10 shrink-0 rounded-[var(--radius-control)] bg-[var(--color-surface-2)] object-cover',
@@ -1132,6 +1194,7 @@ export function RequestPart({
     >
       {drag ? <DragHandle drag={drag} label={partName(request)} /> : <span className="-ml-2 w-4" />}
       <PartStatus status={request.status} />
+      <RequestThumb request={request} />
 
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

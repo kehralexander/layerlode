@@ -101,7 +101,7 @@ export function RequestGroup({
     >
       <header className="flex flex-wrap items-center gap-3 border-b border-[var(--color-border)] px-4 py-3">
         {drag && <DragHandle drag={drag} label={title} />}
-        <RequestThumb request={thumb} />
+        <RequestThumb request={thumb} of="model" />
         <div className="min-w-0 flex-1 basis-56">
           {first.modelPublicId ? (
             <Link

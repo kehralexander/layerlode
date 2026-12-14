@@ -120,6 +120,11 @@ export interface PrintRequest {
   modelName: string | null
   /** Whichever of the model's files has a thumbnail, for the row's image. */
   thumbFileId: string | null
+  /**
+   * The chosen file itself, when it has a thumbnail of its own: for a sliced
+   * plate, the slicer's picture of exactly what will print.
+   */
+  fileThumbFileId: string | null
   modelFileId: string | null
   filename: string | null
   /** Of the chosen file, lower-case without the dot. */
@@ -1207,6 +1212,7 @@ type Row = {
   model_name: string | null
   model_missing: boolean | null
   thumb_file_id: string | null
+  file_thumb_file_id: string | null
   model_file_id: string | null
   filename: string | null
   file_extension: string | null
@@ -1267,6 +1273,8 @@ const SELECT_REQUEST = sql`
          (SELECT f.id FROM model_files f
            WHERE f.model_id = m.id AND f.thumb_state = 'ok' AND f.missing_at IS NULL
            ORDER BY (f.category = 'slicer'), f.size DESC LIMIT 1) AS thumb_file_id,
+         CASE WHEN mf.thumb_state = 'ok' AND mf.missing_at IS NULL THEN mf.id END
+           AS file_thumb_file_id,
          r.model_file_id, mf.filename, lower(mf.extension) AS file_extension,
          mf.slicer_meta->>'printerModel' AS file_printer_model,
          r.plate, mf.plates AS file_plates,
@@ -1328,6 +1336,7 @@ function toRequest(row: Row): PrintRequest {
     modelPublicId: row.model_public_id,
     modelName: row.model_name,
     thumbFileId: row.thumb_file_id,
+    fileThumbFileId: row.file_thumb_file_id,
     modelFileId: row.model_file_id,
     filename: row.filename,
     fileExtension: row.file_extension,
