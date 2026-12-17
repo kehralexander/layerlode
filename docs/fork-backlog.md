@@ -15,7 +15,7 @@ Two changes from the original wording:
 ## Building on job tracking
 
 - [x] **Printer jobs not in the library.** Jobs whose file matches nothing in
-      PrintBench (started from the printer screen, sent straight from the
+      Layerlode (started from the printer screen, sent straight from the
       slicer) are kept in `printer_jobs` with no model. List them and offer "add
       to the library" or "link to a model" per job, so the history gets
       complete (linking should create the print run retroactively).

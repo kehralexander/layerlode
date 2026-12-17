@@ -10,15 +10,15 @@ const loopback = ['localhost', '127.0.0.1', '[::1]']
 
 const shared = {
   manifest_version: 3,
-  name: 'PrintBench Clipper',
+  name: 'Layerlode Clipper',
   version,
-  description: 'Send printable models to your own PrintBench library.',
+  description: 'Send printable models to your own Layerlode library.',
   permissions: ['activeTab', 'storage'],
   optional_host_permissions: ['https://*/*', ...loopback.map((host) => 'http://' + host + '/*')],
   icons: { 128: 'icon.png' },
   action: {
     default_popup: 'popup.html',
-    default_title: 'Send to PrintBench',
+    default_title: 'Send to Layerlode',
     default_icon: { 128: 'icon.png' },
   },
   options_ui: { page: 'options.html', open_in_tab: true },
@@ -45,6 +45,9 @@ for (const file of outputFiles) {
   const name = file.path.split(/[/\\]/).at(-1)
   assets[name] = file.contents
 }
+// The extension is a copy of the software too, so the licence and upstream's MIT notice ship in it.
+assets['LICENSE.md'] = await readFile('../../LICENSE')
+assets['LICENSE-MIT.txt'] = await readFile('../../LICENSES/MIT.txt')
 
 for (const [browser, manifest] of Object.entries({
   chromium: {
@@ -57,7 +60,9 @@ for (const [browser, manifest] of Object.entries({
     background: { scripts: ['background.js'] },
     browser_specific_settings: {
       gecko: {
-        id: 'clipper@printbench.app',
+        // Not upstream's clipper@printbench.app: that add-on belongs to upstream's Mozilla account,
+        // so this fork could never sign under it. A GUID ties the ID to no domain.
+        id: '{d54557f7-e578-40df-a4fd-ec30c1cdf51f}',
         strict_min_version: '140.0',
         data_collection_permissions: { required: ['authenticationInfo', 'browsingActivity'] },
       },
@@ -75,5 +80,5 @@ for (const [browser, manifest] of Object.entries({
   )
   const suffix = browser === 'firefox' ? 'firefox-unsigned' : 'chrome-edge'
   const zip = zipSync(files, { mtime: new Date(2020, 0, 1) })
-  await writeFile(join('dist', 'printbench-clipper-' + suffix + '.zip'), zip)
+  await writeFile(join('dist', 'layerlode-clipper-' + suffix + '.zip'), zip)
 }

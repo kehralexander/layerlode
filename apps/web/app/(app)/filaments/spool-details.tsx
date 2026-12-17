@@ -294,7 +294,7 @@ export function SpoolDetails({
                       id="weight-reason"
                       name="reason"
                       required
-                      placeholder="Weighed after printing outside PrintBench"
+                      placeholder="Weighed after printing outside Layerlode"
                     />
                   </Field>
                 </div>

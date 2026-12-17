@@ -954,7 +954,7 @@ function historyNote(
 }
 
 /**
- * What a finished request used from PrintBench's own spools: each filament
+ * What a finished request used from Layerlode's own spools: each filament
  * with a spool and grams, times the prints it stands for. Two tools on one
  * spool are one usage row.
  */

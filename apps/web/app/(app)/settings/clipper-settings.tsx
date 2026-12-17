@@ -68,7 +68,7 @@ export function ClipperSettings({
         Browser clipper
       </h2>
       <p className="text-sm">
-        Connect the PrintBench browser extension using this installation’s address and a connection
+        Connect the Layerlode browser extension using this installation’s address and a connection
         token. Create a separate token for each browser profile. Tokens expire after 90 days.
       </p>
       {canImport && (
@@ -103,7 +103,7 @@ export function ClipperSettings({
               className="w-full rounded-md border border-[var(--color-border)] bg-transparent p-2 font-mono"
             />
           </label>
-          <p className="text-sm">Copy this token now. PrintBench only shows it once.</p>
+          <p className="text-sm">Copy this token now. Layerlode only shows it once.</p>
           <button
             type="button"
             className={buttonClass + ' justify-self-start'}

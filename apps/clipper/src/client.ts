@@ -34,7 +34,7 @@ export function installationOrigin(address: string): string {
     url.search ||
     url.hash
   ) {
-    throw new Error('Enter the PrintBench server address. Use HTTPS or a local HTTP address.')
+    throw new Error('Enter the Layerlode server address. Use HTTPS or a local HTTP address.')
   }
   return url.origin
 }
@@ -78,20 +78,20 @@ async function request<T>(connection: Connection, path: string, input?: ImportIn
       signal: AbortSignal.timeout(12_000),
     })
   } catch {
-    throw new Error('Could not reach PrintBench. Check the server address and try again.')
+    throw new Error('Could not reach Layerlode. Check the server address and try again.')
   }
   const data = await response.json().catch(() => null)
   if (!response.ok || !data) {
     let message =
-      typeof data?.error === 'string' ? data.error : 'Check the PrintBench server and try again.'
+      typeof data?.error === 'string' ? data.error : 'Check the Layerlode server and try again.'
     if (response.status === 401) {
       message =
-        'The connection token is invalid, expired, or revoked. Generate a new token in PrintBench Account settings, then disconnect and reconnect in the extension.'
+        'The connection token is invalid, expired, or revoked. Generate a new token in Layerlode Account settings, then disconnect and reconnect in the extension.'
     } else if (response.status === 403) {
       message =
-        'This account needs upload access. Ask a PrintBench administrator to check your role.'
+        'This account needs upload access. Ask a Layerlode administrator to check your role.'
     } else if (response.status === 404 && path === '/libraries') {
-      message = 'The browser clipper API was not found. Check the address and upgrade PrintBench.'
+      message = 'The browser clipper API was not found. Check the address and upgrade Layerlode.'
     }
     throw new ApiError(response.status, message)
   }
@@ -101,7 +101,7 @@ async function request<T>(connection: Connection, path: string, input?: ImportIn
 export async function fetchLibraries(connection: Connection): Promise<Library[]> {
   const data = await request<{ libraries: Library[] }>(connection, '/libraries')
   if (!Array.isArray(data.libraries))
-    throw new Error('The server did not return a PrintBench library list.')
+    throw new Error('The server did not return a Layerlode library list.')
   return data.libraries
 }
 

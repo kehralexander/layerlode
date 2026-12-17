@@ -17,7 +17,7 @@ export function CatalogAttribution({ status }: { status: CatalogStatus }) {
       >
         Open Filament Database
       </a>{' '}
-      (MIT licence), dataset {status.datasetVersion}, bundled with this version of PrintBench.
+      (MIT licence), dataset {status.datasetVersion}, bundled with this version of Layerlode.
       Community-maintained: check the manufacturer’s data sheet before relying on a value.
     </p>
   )

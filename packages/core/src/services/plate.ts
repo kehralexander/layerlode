@@ -5,7 +5,7 @@ import type { Database } from '@pb/db'
  * Whether a printer's build plate is clear, so a print is not started on top
  * of the last one.
  *
- * PrintBench cannot see the plate, so it never decides on its own that it is
+ * Layerlode cannot see the plate, so it never decides on its own that it is
  * clear. The printer watch marks it used whenever it sees a job start or end,
  * including jobs started at the machine. Only a person marks it clear: from
  * the printer card, or by confirming before a start. Until then, starting a

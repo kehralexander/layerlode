@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { PACKAGE_SIDECAR_FILENAME, SIDECAR_FILENAME } from '../library/paths'
+import {
+  LEGACY_PACKAGE_SIDECAR_FILENAME,
+  LEGACY_SIDECAR_FILENAME,
+  PACKAGE_SIDECAR_FILENAME,
+  SIDECAR_FILENAME,
+} from '../library/paths'
 import type { StorageAdapter } from '../storage/types'
 
 /**
@@ -84,10 +89,21 @@ export function packageSidecarPath(packagePath: string): string {
   return packagePath ? `${packagePath}/${PACKAGE_SIDECAR_FILENAME}` : PACKAGE_SIDECAR_FILENAME
 }
 
+/** Where a model's sidecar sat before the rename to Layerlode. */
+export function legacySidecarPath(modelPath: string): string {
+  return modelPath ? `${modelPath}/${LEGACY_SIDECAR_FILENAME}` : LEGACY_SIDECAR_FILENAME
+}
+
+function legacyPackageSidecarPath(packagePath: string): string {
+  return packagePath
+    ? `${packagePath}/${LEGACY_PACKAGE_SIDECAR_FILENAME}`
+    : LEGACY_PACKAGE_SIDECAR_FILENAME
+}
+
 export function serializeSidecar(content: SidecarContent): string {
   const data: SidecarData = {
     version: SIDECAR_VERSION,
-    generator: 'printbench',
+    generator: 'layerlode',
     updatedAt: new Date().toISOString(),
     ...content,
     // Sorted so rewriting unchanged metadata produces an identical file, which
@@ -144,14 +160,34 @@ export async function readSidecar(
   storage: StorageAdapter,
   modelPath: string,
 ): Promise<{ data: SidecarContent | null; error?: string }> {
-  return readSidecarAt(storage, sidecarPath(modelPath))
+  return readCurrentOrLegacy(storage, sidecarPath(modelPath), legacySidecarPath(modelPath))
 }
 
 export async function readPackageSidecar(
   storage: StorageAdapter,
   packagePath: string,
 ): Promise<{ data: SidecarContent | null; error?: string }> {
-  return readSidecarAt(storage, packageSidecarPath(packagePath))
+  return readCurrentOrLegacy(
+    storage,
+    packageSidecarPath(packagePath),
+    legacyPackageSidecarPath(packagePath),
+  )
+}
+
+/**
+ * The current sidecar if there is one, otherwise one under its old name.
+ *
+ * Only an absent current file falls back. A corrupt one is reported as it is:
+ * reading an older file in its place would quietly bring back stale metadata.
+ */
+async function readCurrentOrLegacy(
+  storage: StorageAdapter,
+  path: string,
+  legacyPath: string,
+): Promise<{ data: SidecarContent | null; error?: string }> {
+  const current = await readSidecarAt(storage, path)
+  if (current.data || current.error) return current
+  return readSidecarAt(storage, legacyPath)
 }
 
 async function readSidecarAt(
@@ -187,6 +223,7 @@ export async function writeSidecar(
   content: SidecarContent,
 ): Promise<void> {
   await storage.write(sidecarPath(modelPath), serializeSidecar(content))
+  await removeLegacy(storage, legacySidecarPath(modelPath))
 }
 
 export async function writePackageSidecar(
@@ -195,6 +232,21 @@ export async function writePackageSidecar(
   content: SidecarContent,
 ): Promise<void> {
   await storage.write(packageSidecarPath(packagePath), serializeSidecar(content))
+  await removeLegacy(storage, legacyPackageSidecarPath(packagePath))
+}
+
+/**
+ * Drops a sidecar under its old name once the current one is written.
+ *
+ * Left behind, it would be a second copy of the metadata that stops being
+ * updated, and the one a downgraded or older install would read.
+ */
+async function removeLegacy(storage: StorageAdapter, legacyPath: string): Promise<void> {
+  try {
+    await storage.remove(legacyPath)
+  } catch {
+    // Absent is the normal case.
+  }
 }
 
 /**

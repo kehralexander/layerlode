@@ -23,7 +23,7 @@ describe('fileNameProblem', () => {
     expect(fileNameProblem('benchy.stl', '.benchy.stl')).not.toBeNull()
     expect(fileNameProblem('benchy.stl', 'benchy.3mf')).not.toBeNull()
     expect(fileNameProblem('README', 'README.md')).not.toBeNull()
-    expect(fileNameProblem('a.json', '.printbench.json')).not.toBeNull()
+    expect(fileNameProblem('a.json', '.layerlode.json')).not.toBeNull()
   })
 })
 

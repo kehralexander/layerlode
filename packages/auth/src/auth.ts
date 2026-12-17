@@ -217,7 +217,7 @@ function buildNativeAuth(database: Database) {
   const oidc = oidcConfig()
   const groups = groupMappingFromEnv()
   return betterAuth({
-    appName: 'PrintBench',
+    appName: 'Layerlode',
     baseURL,
     trustedOrigins: trustedOrigins(),
     secret: process.env.BETTER_AUTH_SECRET,
@@ -362,7 +362,7 @@ function buildNativeAuth(database: Database) {
             actor: { type: 'anonymous', name: '(sso)' },
             detail: {
               reason: refused
-                ? 'Not in a group allowed to use PrintBench'
+                ? 'Not in a group allowed to use Layerlode'
                 : 'SSO sign-in was refused',
               method: 'sso',
               ...(refused && { groups: ssoSignIns.getStore()?.groups ?? [] }),
@@ -402,7 +402,7 @@ function buildNativeAuth(database: Database) {
                   scopes: ['openid', 'email', 'profile'],
                   pkce: true,
                   disableSignUp: !oidc.allowSignUp,
-                  // Signing out of PrintBench should not end the provider session.
+                  // Signing out of Layerlode should not end the provider session.
                   disableProviderLogout: true,
                   mapProfileToUser(profile) {
                     const claims = profile as Record<string, unknown>
@@ -467,7 +467,7 @@ async function syncSsoRole(
 }
 
 /**
- * PrintBench is invite-only, but better-auth's email sign-up endpoint is open
+ * Layerlode is invite-only, but better-auth's email sign-up endpoint is open
  * to anyone who can reach /api/auth. Without this, a POST to
  * /api/auth/sign-up/email creates a viewer account on any public instance.
  *

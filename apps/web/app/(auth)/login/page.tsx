@@ -14,10 +14,10 @@ export const dynamic = 'force-dynamic'
 function ssoErrorMessage(code: string | undefined, provider: string): string | null {
   if (!code) return null
   if (code === 'signup_disabled') {
-    return `Your ${provider} account has no PrintBench account yet. Ask an admin to invite you.`
+    return `Your ${provider} account has no Layerlode account yet. Ask an admin to invite you.`
   }
   if (code === SSO_NOT_ALLOWED) {
-    return `Your ${provider} account is not in a group allowed to use PrintBench. Ask an admin to add you.`
+    return `Your ${provider} account is not in a group allowed to use Layerlode. Ask an admin to add you.`
   }
   return `Signing in with ${provider} did not work (${code}).`
 }

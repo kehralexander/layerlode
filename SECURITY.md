@@ -30,7 +30,7 @@ steps that demonstrates it.
 
 ## What is in scope
 
-PrintBench is self-hosted, so the trust boundary is the instance and the people
+Layerlode is self-hosted, so the trust boundary is the instance and the people
 with accounts on it. Having a legitimate account does not put a report out of
 scope: bypassing permissions, accessing another user's restricted data, or
 escalating a viewer or member account to admin is in scope.
@@ -70,7 +70,7 @@ Two things matter more than anything else you can configure:
 1. **Set `BETTER_AUTH_SECRET` to a real random value and keep it.** Rotating it
    invalidates every session _and_ makes stored printer credentials
    undecryptable — you will have to re-enter them.
-2. **Keep the library mount read-only** unless you specifically want PrintBench
+2. **Keep the library mount read-only** unless you specifically want Layerlode
    to own and write to it. The default compose file mounts read-only for a
    reason.
 

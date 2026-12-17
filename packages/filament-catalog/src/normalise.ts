@@ -12,7 +12,7 @@ import type {
 import { sourceDataset, type SourceDataset } from './source-schema'
 
 /*
- * Turns OFD's `all.json` into PrintBench's row shapes.
+ * Turns OFD's `all.json` into Layerlode's row shapes.
  *
  * This runs in the maintainer's update script, never at runtime, so it can
  * afford to be thorough: it resolves every parent reference, refuses

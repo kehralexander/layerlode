@@ -62,7 +62,7 @@ export default async function UnmatchedJobsPage({
       <Breadcrumbs items={[{ label: 'Printer status', href: '/printers' }]} />
       <PageHeader
         title="Printer jobs not in the library"
-        description="Prints whose file PrintBench did not have. Link each to a model to add it to the print history, or fetch the file from the printer into a model."
+        description="Prints whose file Layerlode did not have. Link each to a model to add it to the print history, or fetch the file from the printer into a model."
       />
       {lines.length === 0 ? (
         <EmptyState

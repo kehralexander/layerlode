@@ -87,7 +87,7 @@ export const printHostProtocol = pgEnum('print_host_protocol', [
 ])
 
 /**
- * What is on a printer's build plate, as far as PrintBench can tell. It cannot
+ * What is on a printer's build plate, as far as Layerlode can tell. It cannot
  * see the plate: `used` comes from the printer watch seeing a job, `clear` only
  * from a person saying so, and `unknown` is a printer nobody has said anything
  * about yet, which counts as used.

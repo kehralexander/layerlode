@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /*
- * The shape of Open Filament Database's `all.json`, as far as PrintBench relies
+ * The shape of Open Filament Database's `all.json`, as far as Layerlode relies
  * on it.
  *
  * Every record is a loose object on purpose: upstream adds fields often

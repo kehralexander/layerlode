@@ -53,7 +53,7 @@ export interface RequestQuote extends Quote {
 /**
  * The price of a request as it stands now, without saving anything.
  *
- * Cost per gram comes from, in order: PrintBench's own spool (purchase cost
+ * Cost per gram comes from, in order: Layerlode's own spool (purchase cost
  * over weight), the Spoolman spool (its price, else its filament's, over
  * weight), then the material default in the settings.
  */

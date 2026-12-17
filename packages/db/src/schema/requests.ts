@@ -240,7 +240,7 @@ export const printRequestFilaments = pgTable(
      */
     spoolmanSpoolId: integer('spoolman_spool_id'),
     /**
-     * PrintBench's own spool, when it is the inventory. What lets a finished
+     * Layerlode's own spool, when it is the inventory. What lets a finished
      * print record its usage per spool.
      */
     spoolId: uuid('spool_id').references(() => filamentSpools.id, { onDelete: 'set null' }),

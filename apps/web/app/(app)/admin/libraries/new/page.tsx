@@ -27,7 +27,7 @@ export default async function NewLibraryPage({
       <Breadcrumbs items={[{ label: 'Libraries', href: '/admin/libraries' }]} />
       <PageHeader
         title="Add a library"
-        description="Point PrintBench at a folder. It indexes what is there and never moves, renames or deletes your files."
+        description="Point Layerlode at a folder. It indexes what is there and never moves, renames or deletes your files."
       />
       <NewLibraryForm
         connections={connections.map(({ id, name, bucket, endpoint }) => ({

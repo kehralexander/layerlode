@@ -17,7 +17,7 @@ document.querySelector('#extension-version')!.textContent =
 function showError(error: unknown) {
   errorField.textContent =
     error instanceof TypeError
-      ? 'Enter a full PrintBench server address, such as http://localhost:8080.'
+      ? 'Enter a full Layerlode server address, such as http://localhost:8080.'
       : errorMessage(error)
   errorField.hidden = false
 }
@@ -41,12 +41,12 @@ async function saveConnection() {
   const origin = installationOrigin(address.value)
   const secret = token.value.trim()
   if (!/^pb_clip_[A-Za-z0-9_-]{43}$/.test(secret)) {
-    throw new Error('Paste the connection token from PrintBench Account settings.')
+    throw new Error('Paste the connection token from Layerlode Account settings.')
   }
   const permission = hostPermission(origin)
   // Firefox requires the request itself to run in the submit gesture.
   if (!(await browser.permissions.request(permission))) {
-    throw new Error('Grant access to the PrintBench server address to connect.')
+    throw new Error('Grant access to the Layerlode server address to connect.')
   }
   const existing = await readConnection()
   const previousPermission = existing && hostPermission(existing.origin)
@@ -91,7 +91,7 @@ disconnect.addEventListener('click', () => {
     address.value = ''
     token.value = ''
     await showConnection()
-    status.textContent = 'Disconnected. Revoke the token in PrintBench if you no longer need it.'
+    status.textContent = 'Disconnected. Revoke the token in Layerlode if you no longer need it.'
     if (connection) await browser.permissions.remove(hostPermission(connection.origin))
   })()
     .catch(showError)

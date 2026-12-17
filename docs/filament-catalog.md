@@ -1,13 +1,13 @@
 # Filament catalogue
 
-PrintBench ships a filament catalogue built from the
+Layerlode ships a filament catalogue built from the
 [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database)
 (OFD). It covers brands, products, colours, spool sizes, print and drying settings, stores and buy
 links. Users browse it at `/filaments/catalog` and use it to fill in the spool form.
 
 ## Never fetched at runtime
 
-A self-hosted instance may have no internet access, so PrintBench never calls OFD while it runs.
+A self-hosted instance may have no internet access, so Layerlode never calls OFD while it runs.
 The data is committed to this repository, ships inside the image, and the worker loads it into
 Postgres. The only code that talks to OFD is the maintainer script below.
 
@@ -63,7 +63,7 @@ current dataset takes a few seconds.
   at it, and records do come back upstream (which clears `removed_at`). Browsing and search hide
   removed rows; direct lookups return them flagged.
 - **Unknown upstream fields are kept** in each row's `extra` jsonb, so new OFD fields survive
-  until PrintBench models them.
+  until Layerlode models them.
 - Purchase links are replaced wholesale; nothing links to them.
 - One transaction under an advisory lock, so concurrent runs serialise and the loser no-ops.
 

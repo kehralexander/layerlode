@@ -25,7 +25,7 @@ import {
   humanizeName,
   isIgnoredName,
   isPackageSidecarFilename,
-  isPrintBenchMetadataFilename,
+  isMetadataSidecarFilename,
   isSidecarFilename,
   joinPath,
 } from './paths'
@@ -123,7 +123,7 @@ function collectOwnFiles(dir: WalkedDir): GroupedFile[] {
 
   for (const file of dir.files) {
     if (isIgnoredName(file.name)) continue
-    if (isPrintBenchMetadataFilename(file.name)) continue
+    if (isMetadataSidecarFilename(file.name)) continue
     // Size and mtime travel with the path: the scanner stores them, and the
     // digest step later uses them to decide what actually needs re-hashing.
     collected.push({ path: joinPath(dir.path, file.name), size: file.size, mtimeMs: file.mtimeMs })

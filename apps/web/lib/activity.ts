@@ -36,7 +36,7 @@ export function updateActivity(status: UpdateStatus | null): Activity | null {
     id: UPDATE_ACTIVITY_ID,
     kind: 'update',
     state: 'available',
-    label: `PrintBench ${status.latestVersion} is available`,
+    label: `Layerlode ${status.latestVersion} is available`,
     href: '/admin/settings',
     version: status.latestVersion,
   }

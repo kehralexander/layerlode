@@ -1,13 +1,13 @@
-# Getting help with PrintBench
+# Getting help with Layerlode
 
-Start with the [documentation](https://docs.printbench.app), especially
-[deployment](https://docs.printbench.app/deploy/),
-[troubleshooting](https://docs.printbench.app/deploy/troubleshooting) and
-[upgrading](https://docs.printbench.app/deploy/upgrading).
+Start with the [documentation](docs/), especially the
+[deployment guide](docs/deployment.md) and its
+[upgrading](docs/deployment.md#upgrading) and
+[troubleshooting](docs/deployment.md#health-and-troubleshooting) sections.
 
 For a question that the docs do not answer, search the
-[issue tracker](https://github.com/PrintBench/printbench/issues) first, then
-open a **Help / question** issue. Include your PrintBench version, deployment
+[issue tracker](https://gitlab.alexware.systems/alexwaresystems/printbench/-/issues) first, then
+open a **Help / question** issue. Include your Layerlode version, deployment
 method, what you tried and relevant redacted logs. Questions and answers stay
 public so other operators can find them. The project is maintained in spare
 time; support has no guaranteed response time.

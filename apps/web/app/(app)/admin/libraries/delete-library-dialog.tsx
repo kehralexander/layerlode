@@ -53,7 +53,7 @@ const SUBMIT: Record<Mode, string> = {
  * reads like it could erase a folder of models someone spent years
  * collecting, and the button is unusable if people are afraid of it.
  *
- * Two more choices exist for a library PrintBench owns (an uploads library):
+ * Two more choices exist for a library Layerlode owns (an uploads library):
  * delete everything in its folder or prefix, which is how a bucket is actually
  * emptied, or move its models into another library first so nothing about
  * them is lost. Both are counted or explained before they are confirmed, and
@@ -171,7 +171,7 @@ export function DeleteLibraryDialog({
             title="Keep the files"
             description={
               <>
-                PrintBench forgets this library and the {NUMBER.format(modelCount)} model
+                Layerlode forgets this library and the {NUMBER.format(modelCount)} model
                 {modelCount === 1 ? '' : 's'} it indexed. <strong>No files are deleted.</strong>
               </>
             }
@@ -264,7 +264,7 @@ export function DeleteLibraryDialog({
             </Select>
             <p className="text-xs text-[var(--color-ink-faint)]">
               Models already missing from disk have nothing to move and are removed with the
-              library. Files PrintBench never indexed stay in the old folder.
+              library. Files Layerlode never indexed stay in the old folder.
             </p>
           </div>
         )}

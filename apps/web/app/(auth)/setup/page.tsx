@@ -23,7 +23,7 @@ export default async function SetupPage() {
       <SetupForm />
 
       <p className="mt-6 text-sm text-[var(--color-ink-muted)]">
-        Moving from another PrintBench?{' '}
+        Moving from another Layerlode?{' '}
         <Link
           href="/setup/restore"
           className="font-medium text-[var(--color-accent)] hover:underline"

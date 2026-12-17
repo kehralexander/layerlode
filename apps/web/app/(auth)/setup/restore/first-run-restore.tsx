@@ -195,7 +195,7 @@ function BucketSource({
           <Field
             label="Prefix"
             htmlFor="source-prefix"
-            hint="The folder the old server's schedule wrote to. Every instance's backups under it are listed."
+            hint="The folder the old server's schedule wrote to; before the rename to Layerlode the default was printbench-backups. Every instance's backups under it are listed."
           >
             <Input autoComplete="off" spellCheck={false} {...field('prefix')} />
           </Field>

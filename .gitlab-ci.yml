@@ -12,7 +12,7 @@
 #                                     (same scheme as the GitHub release workflow)
 #   slicer-image   the worker with the slicer (docker/slicer), when docker/slicer or this file
 #                  changes: merge requests build it, the default branch publishes
-#                  printbench-worker:<version>-slicer<slicer version>-r<revision>
+#                  layerlode-worker:<version>-slicer<slicer version>-r<revision>
 
 stages: [build]
 
@@ -44,7 +44,7 @@ build-image:
     # The context is the repo root: the build copies every workspace package.
     - >
       podman build -f docker/Dockerfile
-      --label "org.opencontainers.image.title=PrintBench"
+      --label "org.opencontainers.image.title=Layerlode"
       --label "org.opencontainers.image.source=$CI_PROJECT_URL"
       --label "org.opencontainers.image.revision=$CI_COMMIT_SHA"
       --label "org.opencontainers.image.licenses=LicenseRef-PolyForm-Strict-1.0.0-with-additions AND MIT"
@@ -83,13 +83,13 @@ slicer-image:
     MIRROR: harbor.alexware.systems/
   script:
     - . docker/slicer/versions.env
-    - image="$CI_REGISTRY_IMAGE/printbench-worker:$PRINTBENCH_VERSION-slicer$SLICER_VERSION-r$IMAGE_REVISION"
+    - image="$CI_REGISTRY_IMAGE/layerlode-worker:$LAYERLODE_VERSION-slicer$SLICER_VERSION-r$IMAGE_REVISION"
     # Before the build: the tag check must ask the registry, not find the image just built.
     - |
       if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
         # Anyone may get a pull token for a public registry; a members-only one answers 403.
         anonymous=$(curl -s -o /dev/null -w '%{http_code}' \
-          "$CI_SERVER_URL/jwt/auth?service=container_registry&scope=repository:$CI_PROJECT_PATH/printbench-worker:pull")
+          "$CI_SERVER_URL/jwt/auth?service=container_registry&scope=repository:$CI_PROJECT_PATH/layerlode-worker:pull")
         if [ "$anonymous" = 200 ]; then
           echo "The container registry is pullable anonymously; set it to 'Only project members' first."; exit 1
         fi
@@ -109,7 +109,7 @@ slicer-image:
       fi
     - podman build -f docker/slicer/Containerfile
       --build-arg MIRROR="$MIRROR"
-      --build-arg PRINTBENCH_VERSION="$PRINTBENCH_VERSION"
+      --build-arg LAYERLODE_VERSION="$LAYERLODE_VERSION"
       --build-arg SLICER_VERSION="$SLICER_VERSION"
       --build-arg SLICER_SHA256="$SLICER_SHA256"
       -t "$image" docker/slicer

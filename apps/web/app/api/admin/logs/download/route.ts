@@ -35,7 +35,7 @@ export async function GET(request: Request): Promise<Response> {
   return new Response(formatLogLines(entries) + '\n', {
     headers: {
       'content-type': 'text/plain; charset=utf-8',
-      'content-disposition': `attachment; filename="printbench-logs-${fileStamp()}.log"`,
+      'content-disposition': `attachment; filename="layerlode-logs-${fileStamp()}.log"`,
       'cache-control': 'no-store',
     },
   })

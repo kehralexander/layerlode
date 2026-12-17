@@ -5,7 +5,7 @@ import Link from 'next/link'
 import type { Route } from 'next'
 import { usePathname } from 'next/navigation'
 import { Library, Menu, Printer, Upload, X } from 'lucide-react'
-import { PrintBenchMark } from '@/components/brand/logo'
+import { LayerlodeMark } from '@/components/brand/logo'
 import type { Action, PolicyUser } from '@pb/core/policy'
 import { can } from '@pb/core/policy'
 import { Button } from '@/components/ui/button'
@@ -101,7 +101,7 @@ export function Sidebar({
           <Menu />
         </Button>
         <Link href="/" className="flex items-center gap-2 font-semibold">
-          <PrintBenchMark className="h-7 w-auto shrink-0" />
+          <LayerlodeMark className="h-7 w-auto shrink-0" />
           {siteName}
         </Link>
         <div className="ml-auto">
@@ -125,7 +125,7 @@ export function Sidebar({
       >
         <div className="flex h-16 shrink-0 items-center gap-2 px-4">
           <Link href="/" className="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight">
-            <PrintBenchMark className="h-8 w-auto shrink-0" />
+            <LayerlodeMark className="h-8 w-auto shrink-0" />
             <span className="truncate">{siteName}</span>
           </Link>
           <Button

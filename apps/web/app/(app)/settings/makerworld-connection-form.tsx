@@ -270,7 +270,7 @@ export function MakerWorldConnectionForm({ initialSaved }: { initialSaved: boole
                 <Field
                   label="Bambu account password"
                   htmlFor="bambu-password"
-                  hint="Your sign-in details are sent to Bambu through your PrintBench server. Your password and verification code are never saved; only the resulting account token is stored encrypted."
+                  hint="Your sign-in details are sent to Bambu through your Layerlode server. Your password and verification code are never saved; only the resulting account token is stored encrypted."
                 >
                   <Input
                     type="password"
@@ -392,7 +392,7 @@ export function MakerWorldConnectionForm({ initialSaved }: { initialSaved: boole
               <Field
                 label="MakerWorld token cookie"
                 htmlFor="makerworld-cookie"
-                hint="Accepts the token value or a Cookie header containing token=. Treat it like a password. It is saved encrypted only for your PrintBench account and never displayed again."
+                hint="Accepts the token value or a Cookie header containing token=. Treat it like a password. It is saved encrypted only for your Layerlode account and never displayed again."
               >
                 <Input
                   type="password"

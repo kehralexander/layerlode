@@ -28,7 +28,7 @@ export default async function AccountSettingsPage() {
     <>
       <PageHeader
         title="Account settings"
-        description="Manage your PrintBench account password and model source connections."
+        description="Manage your Layerlode account password and model source connections."
       />
       <div className="max-w-2xl space-y-6">
         <PasswordForm email={user.email} />

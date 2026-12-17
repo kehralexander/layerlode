@@ -446,7 +446,7 @@ describe('backup and restore', { tags: ['integration'] }, () => {
       photos: { count: 0, bytes: 0 },
       secrets: null,
     })
-    await expect(openBackup(file)).rejects.toThrow(/newer PrintBench/)
+    await expect(openBackup(file)).rejects.toThrow(/newer Layerlode/)
   })
 
   it('refuses a file that tries to write outside its library', async () => {
@@ -565,7 +565,7 @@ describe('backup and restore', { tags: ['integration'] }, () => {
       {
         enabled: true,
         s3ConnectionId: connection.rows[0]!.id,
-        prefix: 'printbench-backups',
+        prefix: 'layerlode-backups',
         cron: '30 2 * * *',
         keep,
         passphrase: 'scheduled backup passphrase',

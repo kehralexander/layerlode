@@ -57,7 +57,7 @@ export function BucketRows({
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-faint)]">
                 <span>{formatBytes(row.bytes)}</span>
-                {row.appVersion && <span>PrintBench {row.appVersion}</span>}
+                {row.appVersion && <span>Layerlode {row.appVersion}</span>}
                 {showInstance && (
                   <span title={row.instanceId}>instance {row.instanceId.slice(0, 8)}</span>
                 )}

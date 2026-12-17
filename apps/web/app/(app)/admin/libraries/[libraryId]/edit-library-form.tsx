@@ -125,7 +125,7 @@ export function EditLibraryForm({
               <span className="font-medium">Write a metadata sidecar into each model folder</span>
               <span className="mt-0.5 block text-[var(--color-ink-muted)]">
                 Saves tags, creator and notes to a small{' '}
-                <code className="font-mono text-xs">.printbench.json</code> file, so your metadata
+                <code className="font-mono text-xs">.layerlode.json</code> file, so your metadata
                 survives a database loss and moves with the files. Turning it off stops new writes;
                 sidecars already written are left where they are.
               </span>

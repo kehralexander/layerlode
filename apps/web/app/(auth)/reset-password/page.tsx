@@ -32,7 +32,7 @@ export default async function ResetPasswordPage({
         <>
           <AuthHeader
             title="Reset your password"
-            description="Choose a new password for your PrintBench account."
+            description="Choose a new password for your Layerlode account."
           />
           <ResetPasswordForm token={token} />
         </>

@@ -49,19 +49,29 @@ const IGNORED_PATTERNS: RegExp[] = [
  * it is a dotfile, and dotfiles are ignored, so it has to be the one exception.
  * Grouping cares as well — a folder holding one is an explicit model root.
  */
-export const SIDECAR_FILENAME = '.printbench.json'
+export const SIDECAR_FILENAME = '.layerlode.json'
 /** Declares a directory as a package whose child model boundaries stay intact. */
-export const PACKAGE_SIDECAR_FILENAME = '.printbench-package.json'
+export const PACKAGE_SIDECAR_FILENAME = '.layerlode-package.json'
+
+/**
+ * The names sidecars had before the project became Layerlode.
+ *
+ * Read for as long as anyone has them, never written. A library mounted
+ * read-only keeps its old sidecars forever, and if they stopped counting, every
+ * model in it would lose the metadata they carry and its explicit model roots.
+ */
+export const LEGACY_SIDECAR_FILENAME = '.printbench.json'
+export const LEGACY_PACKAGE_SIDECAR_FILENAME = '.printbench-package.json'
 
 export function isSidecarFilename(name: string): boolean {
-  return name === SIDECAR_FILENAME
+  return name === SIDECAR_FILENAME || name === LEGACY_SIDECAR_FILENAME
 }
 
 export function isPackageSidecarFilename(name: string): boolean {
-  return name === PACKAGE_SIDECAR_FILENAME
+  return name === PACKAGE_SIDECAR_FILENAME || name === LEGACY_PACKAGE_SIDECAR_FILENAME
 }
 
-export function isPrintBenchMetadataFilename(name: string): boolean {
+export function isMetadataSidecarFilename(name: string): boolean {
   return isSidecarFilename(name) || isPackageSidecarFilename(name)
 }
 
@@ -116,7 +126,7 @@ export function isIgnoredName(name: string): boolean {
   if (IGNORED_NAMES.has(lower)) return true
   if (IGNORED_DIRS.has(lower)) return true
   // Dotfiles and dot-directories, except our own sidecar.
-  if (name.startsWith('.') && !isPrintBenchMetadataFilename(name)) return true
+  if (name.startsWith('.') && !isMetadataSidecarFilename(name)) return true
   return IGNORED_PATTERNS.some((pattern) => pattern.test(name))
 }
 

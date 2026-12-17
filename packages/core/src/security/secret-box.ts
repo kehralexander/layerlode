@@ -26,7 +26,12 @@ export class SecretUnavailableError extends Error {
   }
 }
 
-/** A 32-byte key from a secret of any length. */
+/**
+ * A 32-byte key from a secret of any length.
+ *
+ * The domain string keeps the project's old name on purpose: it is part of the
+ * key, so renaming it would make every stored secret undecryptable.
+ */
 function keyFrom(secret: string): Buffer {
   return createHash('sha256').update(`printbench:secret-box:${secret}`).digest()
 }

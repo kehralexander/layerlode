@@ -1,4 +1,4 @@
-# PrintBench
+# Layerlode
 
 Self-hosted web app for managing and finding 3D print files (STL, 3MF, OBJ, PLY). Postgres is the only
 external dependency. npm-workspaces monorepo, TypeScript (strict), ESM, Node 24 (`.nvmrc`; engines says >=22).
@@ -97,4 +97,4 @@ npm run db:generate                # regenerate migration after editing the Driz
 ## More detail
 
 `docs/deployment.md`, `docs/s3-storage.md`, `docs/model-imports.md`, `docs/model-packages.md`,
-`docs/worker-memory.md`, `docs/slicing.md` (print-time slicing via an external slicer CLI), `docs/filament-catalog.md` (bundled offline filament data; refreshed per release). User-facing docs live at https://docs.printbench.app (separate repo).
+`docs/worker-memory.md`, `docs/slicing.md` (print-time slicing via an external slicer CLI), `docs/filament-catalog.md` (bundled offline filament data; refreshed per release). These guides are the user-facing docs too.

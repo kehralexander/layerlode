@@ -319,8 +319,8 @@ export function RestorePanel({
           <LockKeyhole className="mt-0.5 size-4 shrink-0" />
           <span>
             An encrypted backup taken <LocalTime value={locked.createdAt} />
-            {locked.appVersion ? ` by PrintBench ${locked.appVersion}` : ''}. Enter its passphrase
-            to see what it holds. Nothing changes yet.
+            {locked.appVersion ? ` by Layerlode ${locked.appVersion}` : ''}. Enter its passphrase to
+            see what it holds. Nothing changes yet.
           </span>
         </p>
         <Field
@@ -361,7 +361,7 @@ export function RestorePanel({
           {PHASES[step.phase ?? ''] ?? 'Restoring…'}
         </p>
         <p className="text-sm text-[var(--color-ink-muted)]">
-          Keep this page open. The rest of PrintBench is unavailable until this finishes.
+          Keep this page open. The rest of Layerlode is unavailable until this finishes.
         </p>
       </div>
     )
@@ -386,7 +386,7 @@ export function RestorePanel({
             {summary.appVersion && (
               <span className="text-[var(--color-ink-muted)]">
                 {' '}
-                · PrintBench {summary.appVersion}
+                · Layerlode {summary.appVersion}
               </span>
             )}
           </dd>
@@ -503,7 +503,7 @@ export function RestorePanel({
       <input
         ref={input}
         type="file"
-        accept=".pbbackup"
+        accept=".llbackup,.pbbackup"
         className="sr-only"
         aria-label="Backup file"
         onChange={(event) => {
@@ -523,8 +523,9 @@ export function RestorePanel({
         {uploading ? `Uploading… ${step.percent}%` : 'Choose a backup file'}
       </Button>
       <p className="text-xs text-[var(--color-ink-faint)]">
-        A .pbbackup file downloaded from PrintBench, or an encrypted one copied out of a backup
-        bucket. Nothing changes until you have seen what it contains and confirmed.
+        A .llbackup file downloaded from Layerlode (or a .pbbackup from before the rename), or an
+        encrypted one copied out of a backup bucket. Nothing changes until you have seen what it
+        contains and confirmed.
       </p>
       {error && (
         <p role="alert" className="text-sm text-[var(--color-danger)]">

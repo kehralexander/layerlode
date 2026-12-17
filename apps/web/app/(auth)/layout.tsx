@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { PrintBenchLogo } from '@/components/brand/logo'
+import { LayerlodeLogo } from '@/components/brand/logo'
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="mx-auto w-full max-w-sm">
           <Link href="/" className="mb-8 inline-block">
             {/* The full lockup, tagline and all: this is the front door. */}
-            <PrintBenchLogo className="text-xl" tagline />
+            <LayerlodeLogo className="text-xl" tagline />
           </Link>
           {children}
         </div>

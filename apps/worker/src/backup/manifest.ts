@@ -10,7 +10,7 @@ import { z } from 'zod'
  */
 
 export const BACKUP_FORMAT_VERSION = 1
-export const BACKUP_EXTENSION = 'pbbackup'
+export const BACKUP_EXTENSION = 'llbackup'
 
 export const MANIFEST_ENTRY = 'manifest.json'
 export const SECRETS_ENTRY = 'secrets.json'

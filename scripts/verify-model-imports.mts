@@ -216,7 +216,7 @@ try {
   check('imported description is searchable', searchable.rows[0]?.found === true)
   const sidecarText = await waitFor(
     async () =>
-      readFile(path.join(root, 'Fixture Project/.printbench.json'), 'utf8').catch(() => null),
+      readFile(path.join(root, 'Fixture Project/.layerlode.json'), 'utf8').catch(() => null),
     'metadata sidecar',
   )
   const { data: sidecar } = parseSidecar(sidecarText)

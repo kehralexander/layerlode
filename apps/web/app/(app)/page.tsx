@@ -198,7 +198,7 @@ export default async function DashboardPage() {
   const canRate = can(policyUser, 'print:log')
 
   /*
-   * PrintBench's own spools only: with Spoolman as the inventory those spools
+   * Layerlode's own spools only: with Spoolman as the inventory those spools
    * are switched off, and any left over would raise a false alarm.
    */
   const watchSpools = can(policyUser, 'filament:view') && !spoolmanEnabled()
@@ -377,7 +377,7 @@ export default async function DashboardPage() {
           title="No libraries yet"
           description={
             canManage
-              ? 'Point PrintBench at a folder of STL and 3MF files and it will index them in place. Your files are never moved or renamed.'
+              ? 'Point Layerlode at a folder of STL and 3MF files and it will index them in place. Your files are never moved or renamed.'
               : 'An admin needs to add a library before anything appears here.'
           }
           action={

@@ -18,7 +18,7 @@ import type { FilamentSlot } from './printer-status'
  *
  * Uploaded with print=true, the bridge maps G-code tool N to slot N, and when
  * that slot is empty or holds another material it stops and asks in its own
- * web page — which nobody at PrintBench is looking at. So the file goes up
+ * web page — which nobody at Layerlode is looking at. So the file goes up
  * without starting, and the start names the slot for every tool the G-code
  * uses:
  *

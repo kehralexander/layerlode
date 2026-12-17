@@ -200,7 +200,7 @@ export function ScheduleForm({ existing, connections, presets, defaults }: Props
             <p className="text-sm text-[var(--color-ink-muted)]">
               {existing
                 ? 'A new passphrase makes a new key. Backups already in the bucket keep needing the old passphrase.'
-                : 'Every backup is encrypted. Restoring one needs this passphrase, and nothing else can open it: PrintBench does not keep it and cannot recover it.'}
+                : 'Every backup is encrypted. Restoring one needs this passphrase, and nothing else can open it: Layerlode does not keep it and cannot recover it.'}
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field

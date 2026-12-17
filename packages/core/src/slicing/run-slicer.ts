@@ -12,7 +12,7 @@ import { sameModel } from './printer-fit'
  * Studio) as a separate program.
  *
  * The slicer is AGPL and is never imported, linked or shipped: it is whatever
- * the admin installed and named in SLICER_COMMAND. All PrintBench does is
+ * the admin installed and named in SLICER_COMMAND. All Layerlode does is
  * write profile files, run the command, and read what it leaves behind.
  *
  *   <command> --load-settings "machine.json;process.json"

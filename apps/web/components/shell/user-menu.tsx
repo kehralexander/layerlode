@@ -14,8 +14,8 @@ import type { PolicyUser } from '@pb/core/policy'
 import { signOut } from '@/lib/auth-client'
 import { ThemeToggle } from './theme-toggle'
 
-/** The user guide. Written for upstream PrintBench, so it covers what the fork shares with it. */
-const DOCS_URL = 'https://docs.printbench.app/'
+/** The guides in the repository. */
+const DOCS_URL = 'https://gitlab.alexware.systems/alexwaresystems/printbench/-/tree/main/docs'
 
 const ROLE_LABEL: Record<string, string> = {
   admin: 'Admin',
@@ -84,7 +84,7 @@ export function UserMenu({ user }: { user: PolicyUser & { name: string; email: s
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <p className="select-text px-2 py-1.5 text-xs text-[var(--color-ink-faint)]">
-          PrintBench v{process.env.NEXT_PUBLIC_APP_VERSION}
+          Layerlode v{process.env.NEXT_PUBLIC_APP_VERSION}
         </p>
       </DropdownMenuContent>
     </DropdownMenu>

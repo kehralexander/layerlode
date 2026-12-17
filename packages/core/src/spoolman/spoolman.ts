@@ -2,7 +2,7 @@
  * Spoolman (https://github.com/Donkie/Spoolman) as the filament inventory.
  *
  * When `SPOOLMAN_URL` is set, Spoolman owns spools, stock and usage, and
- * PrintBench's own inventory is switched off. Something else — a printer
+ * Layerlode's own inventory is switched off. Something else — a printer
  * bridge, Moonraker, Home Assistant — reports usage to Spoolman, so this side
  * never writes usage: a second writer would deduct every print twice. The one
  * thing it writes is where a spool is, when a spool change moves it.

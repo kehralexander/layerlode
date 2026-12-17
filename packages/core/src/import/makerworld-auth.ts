@@ -2,11 +2,11 @@ import { z } from 'zod'
 import { normalizeMakerWorldCookie } from './makerworld'
 import { requestBambuAuthJson, type MakerWorldResponse } from './makerworld-network'
 
-// These are undocumented Bambu endpoints. Identify PrintBench honestly and never emulate Studio.
+// These are undocumented Bambu endpoints. Identify Layerlode honestly and never emulate Studio.
 const API = 'https://api.bambulab.com'
 const WEB = 'https://bambulab.com'
 const headers = {
-  'User-Agent': 'PrintBench (+https://github.com/PrintBench/printbench)',
+  'User-Agent': 'Layerlode (+https://gitlab.alexware.systems/alexwaresystems/printbench)',
   Accept: 'application/json',
 }
 const bounds = { maxBytes: 64 * 1024, timeoutMs: 15_000 }

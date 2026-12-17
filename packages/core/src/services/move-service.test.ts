@@ -460,26 +460,30 @@ describe('moving a model between libraries', { tags: ['integration'] }, () => {
       expect(await readdir(path.join(sourceRoot, 'Red Dragon'))).toEqual(['Thumbs.db'])
     })
 
-    it('takes the sidecar with it rather than leaving a ghost behind', async () => {
-      /*
-       * The sidecar is deliberately not one of a model's files, so nothing
-       * above moves it — and a folder containing only a sidecar still reads to
-       * the scanner as a model, which is the model that just left reappearing
-       * empty at the next scan.
-       */
-      await writeFile(
-        path.join(sourceRoot, 'Red Dragon', '.printbench.json'),
-        JSON.stringify({ version: 1, name: 'Red Dragon' }),
-      )
+    // .printbench.json: the name sidecars had before the rename to Layerlode.
+    it.each(['.layerlode.json', '.printbench.json'])(
+      'takes the sidecar %s with it rather than leaving a ghost behind',
+      async (sidecar) => {
+        /*
+         * The sidecar is deliberately not one of a model's files, so nothing
+         * above moves it — and a folder containing only a sidecar still reads to
+         * the scanner as a model, which is the model that just left reappearing
+         * empty at the next scan.
+         */
+        await writeFile(
+          path.join(sourceRoot, 'Red Dragon', sidecar),
+          JSON.stringify({ version: 1, name: 'Red Dragon' }),
+        )
 
-      const id = await modelId(SOURCE, 'Red Dragon')
-      const result = await moveModelToLibrary(db, sourceAdapter(), destinationAdapter(), id)
+        const id = await modelId(SOURCE, 'Red Dragon')
+        const result = await moveModelToLibrary(db, sourceAdapter(), destinationAdapter(), id)
 
-      expect(result.sourceFolderKept).toBe(false)
-      expect(await exists(path.join(sourceRoot, 'Red Dragon'))).toBe(false)
+        expect(result.sourceFolderKept).toBe(false)
+        expect(await exists(path.join(sourceRoot, 'Red Dragon'))).toBe(false)
 
-      await rescan(SOURCE, sourceRoot)
-      expect(await modelNames(SOURCE)).toEqual(['Benchy'])
-    })
+        await rescan(SOURCE, sourceRoot)
+        expect(await modelNames(SOURCE)).toEqual(['Benchy'])
+      },
+    )
   })
 })

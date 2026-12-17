@@ -40,7 +40,7 @@ export const BACKUP_SCHEDULE_PRESETS = [
 const BACKUP_MIN_INTERVAL_MS = 60 * 60 * 1000
 
 /** A name in the prefix that a backup can never have. */
-const WRITE_CHECK_NAME = '.printbench-write-check'
+const WRITE_CHECK_NAME = '.layerlode-write-check'
 
 export interface BackupScheduleSummary {
   enabled: boolean
@@ -90,7 +90,7 @@ export type BackupWriteCheck = (
 export const checkBackupWrite: BackupWriteCheck = async (location) => {
   const storage = createStorageAdapter(location)
   try {
-    await storage.write(WRITE_CHECK_NAME, 'PrintBench checks it can write here before saving.')
+    await storage.write(WRITE_CHECK_NAME, 'Layerlode checks it can write here before saving.')
     await storage.remove(WRITE_CHECK_NAME)
     return { ok: true }
   } catch (error) {

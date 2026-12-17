@@ -22,7 +22,7 @@ describe('the new-version notice', () => {
       id: UPDATE_ACTIVITY_ID,
       kind: 'update',
       state: 'available',
-      label: 'PrintBench 0.9.0 is available',
+      label: 'Layerlode 0.9.0 is available',
       href: '/admin/settings',
       version: '0.9.0',
     })

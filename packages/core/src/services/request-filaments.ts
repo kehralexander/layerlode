@@ -16,7 +16,7 @@ export interface RequestFilamentInput {
   colorName?: string | null
   /** The Spoolman spool, when Spoolman is the inventory. */
   spoolmanSpoolId?: number | null
-  /** PrintBench's own spool, when it is the inventory. */
+  /** Layerlode's own spool, when it is the inventory. */
   spoolId?: string | null
   /** Grams for ONE print. */
   grams?: number | null

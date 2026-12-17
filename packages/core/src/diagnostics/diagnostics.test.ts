@@ -260,7 +260,7 @@ describe('diagnostics storage', { tags: ['integration'] }, () => {
     expect(report.recentErrors.some((entry) => entry.message.includes('render failed'))).toBe(true)
 
     const markdown = debugReportToMarkdown(report)
-    expect(markdown).toContain('### PrintBench debug report')
+    expect(markdown).toContain('### Layerlode debug report')
     expect(markdown).toContain('| library.scan | 1 | 0 | 2 |')
     expect(markdown).toContain('render failed for a file')
     expect(debugReportToMarkdown(report, { includeLogs: false })).not.toContain('render failed')

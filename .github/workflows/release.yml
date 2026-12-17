@@ -58,7 +58,7 @@ jobs:
           npm ci
           npm run build:clipper
           mkdir -p "$RUNNER_TEMP/browser-clipper"
-          cp apps/clipper/dist/printbench-clipper-chrome-edge.zip "$RUNNER_TEMP/browser-clipper/"
+          cp apps/clipper/dist/layerlode-clipper-chrome-edge.zip "$RUNNER_TEMP/browser-clipper/"
       - name: Sign Firefox clipper for self-distribution
         if: needs.prepare.outputs.prerelease != 'true'
         env:
@@ -73,7 +73,7 @@ jobs:
             --source-dir apps/clipper/dist/firefox \
             --artifacts-dir "$RUNNER_TEMP/clipper-signed" \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
-          mv "$RUNNER_TEMP"/clipper-signed/*.xpi "$RUNNER_TEMP/browser-clipper/printbench-clipper-firefox.xpi"
+          mv "$RUNNER_TEMP"/clipper-signed/*.xpi "$RUNNER_TEMP/browser-clipper/layerlode-clipper-firefox.xpi"
       - uses: actions/upload-artifact@v7
         with:
           name: browser-clipper
@@ -124,7 +124,7 @@ jobs:
           cache-to: type=gha,mode=max
           tags: ${{ needs.prepare.outputs.tags }}
           labels: |
-            org.opencontainers.image.title=PrintBench
+            org.opencontainers.image.title=Layerlode
             org.opencontainers.image.description=Self-hosted web app for managing and finding your 3D print files (STL, 3MF, OBJ, PLY)
             org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
@@ -200,9 +200,9 @@ jobs:
           if [ "$PRERELEASE" = "true" ]; then
             flags=(--prerelease --latest=false)
           fi
-          assets=("$RUNNER_TEMP/compose.yaml" "$RUNNER_TEMP/browser-clipper/printbench-clipper-chrome-edge.zip")
-          if [[ -f "$RUNNER_TEMP/browser-clipper/printbench-clipper-firefox.xpi" ]]; then
-            assets+=("$RUNNER_TEMP/browser-clipper/printbench-clipper-firefox.xpi")
+          assets=("$RUNNER_TEMP/compose.yaml" "$RUNNER_TEMP/browser-clipper/layerlode-clipper-chrome-edge.zip")
+          if [[ -f "$RUNNER_TEMP/browser-clipper/layerlode-clipper-firefox.xpi" ]]; then
+            assets+=("$RUNNER_TEMP/browser-clipper/layerlode-clipper-firefox.xpi")
           fi
           gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
             --title "$GITHUB_REF_NAME" \

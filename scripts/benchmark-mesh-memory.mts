@@ -33,7 +33,7 @@ if (process.argv[2] === '--parse') {
   ) {
     throw new Error('Usage: benchmark-mesh-memory.mts [triangles:1..1000000] [heap-MiB:64..4096]')
   }
-  const dir = mkdtempSync(path.join(tmpdir(), 'printbench-mesh-memory-'))
+  const dir = mkdtempSync(path.join(tmpdir(), 'layerlode-mesh-memory-'))
   try {
     const filename = path.join(dir, 'dense.3mf')
     // Repeated independent triangles still exercise the full indexed XML data

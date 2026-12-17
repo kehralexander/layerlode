@@ -36,7 +36,7 @@ export function ThingiverseConnectionForm({ initialSaved }: { initialSaved: bool
       <CardHeader>
         <CardTitle id="thingiverse-heading">Thingiverse</CardTitle>
         <CardDescription>
-          Save your own Thingiverse API token to import model links. It is saved for your PrintBench
+          Save your own Thingiverse API token to import model links. It is saved for your Layerlode
           account and never shown again. See{' '}
           <a
             href="https://www.thingiverse.com/developers"

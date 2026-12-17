@@ -42,7 +42,7 @@ export function UpdateStatusPanel({
     <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--color-border)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium">This instance runs PrintBench {version}</p>
+          <p className="text-sm font-medium">This instance runs Layerlode {version}</p>
           {!enabled ? (
             <p className="text-xs text-[var(--color-ink-faint)]">
               Version checks are turned off, so nothing is compared against the released version.
@@ -51,7 +51,7 @@ export function UpdateStatusPanel({
             <p className="flex items-center gap-1.5 text-xs text-[var(--color-accent)]">
               <ArrowUpCircle className="size-3.5 shrink-0" />
               <span>
-                PrintBench {status.latestVersion} is available.{' '}
+                Layerlode {status.latestVersion} is available.{' '}
                 {status.releaseUrl && (
                   <a
                     className="underline"

@@ -37,7 +37,7 @@ export interface MaterialValue {
   colorHex: string
   /** The Spoolman spool picked, when the choice was one. */
   spoolmanSpoolId: number | null
-  /** PrintBench's own spool picked, when the choice was one. */
+  /** Layerlode's own spool picked, when the choice was one. */
   spoolId: string | null
 }
 

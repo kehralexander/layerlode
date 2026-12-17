@@ -55,7 +55,7 @@ export default async function CatalogPage({
         <EmptyState
           icon={<Database />}
           title="The catalogue is being prepared"
-          description="The worker loads the filament catalogue shortly after PrintBench starts. Refresh in a minute; if it stays empty, check the worker is running."
+          description="The worker loads the filament catalogue shortly after Layerlode starts. Refresh in a minute; if it stays empty, check the worker is running."
         />
       </>
     )

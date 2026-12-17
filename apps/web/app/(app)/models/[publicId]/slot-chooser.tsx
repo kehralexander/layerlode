@@ -8,7 +8,7 @@ import { Swatch as SharedSwatch } from '@/components/ui/swatch'
 import type { SlotChoice } from './send-actions'
 
 /**
- * Which ACE slot each colour of the file prints from, when PrintBench could
+ * Which ACE slot each colour of the file prints from, when Layerlode could
  * not tell on its own — asked here rather than in KX-Bridge's page.
  *
  * Opens on the best guess, so the usual answer is one click.

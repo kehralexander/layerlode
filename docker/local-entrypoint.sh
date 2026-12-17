@@ -1,7 +1,11 @@
 #!/bin/sh
 set -eu
 
-credentials=/run/printbench
+# A compose.yaml from before the rename to Layerlode mounts the credentials at /run/printbench.
+credentials=/run/layerlode
+if [ ! -d "$credentials" ] && [ -d /run/printbench ]; then
+  credentials=/run/printbench
+fi
 
 create_secret() {
   path="$credentials/$1"
@@ -24,7 +28,7 @@ create_secret() {
 if [ "$1" = init ]; then
   if [ -s /var/lib/postgresql/18/docker/PG_VERSION ] &&
     { [ ! -s "$credentials/postgres-password" ] || [ ! -s "$credentials/auth-secret" ]; }; then
-    echo 'PrintBench credentials are missing for an existing database. Restore the credentials volume.' >&2
+    echo 'Layerlode credentials are missing for an existing database. Restore the credentials volume.' >&2
     exit 1
   fi
 

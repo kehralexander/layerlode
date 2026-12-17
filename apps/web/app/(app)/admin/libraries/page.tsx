@@ -134,7 +134,7 @@ export default async function LibrariesPage({
     <>
       <PageHeader
         title="Libraries"
-        description="Folders PrintBench indexes. Your files are never moved or renamed."
+        description="Folders Layerlode indexes. Your files are never moved or renamed."
         actions={
           // The empty state below offers the same thing, more prominently.
           libraries.length > 0 && (
@@ -152,7 +152,7 @@ export default async function LibrariesPage({
         <EmptyState
           icon={<HardDrive />}
           title="No libraries yet"
-          description="Point PrintBench at a folder of STL and 3MF files. It indexes them where they already live. Nothing is moved, renamed or deleted."
+          description="Point Layerlode at a folder of STL and 3MF files. It indexes them where they already live. Nothing is moved, renamed or deleted."
           action={
             <Button asChild>
               <Link href="/admin/libraries/new">
@@ -182,7 +182,7 @@ export default async function LibrariesPage({
               /*
                * One icon and one phrase for where the files are and what the
                * library is for, because a path or a bucket name alone does not
-               * say whether PrintBench writes there or whose service it is.
+               * say whether Layerlode writes there or whose service it is.
                */
               const LocationIcon =
                 library.backend === 's3' ? Cloud : library.kind === 'managed' ? Upload : HardDrive

@@ -22,7 +22,7 @@ import {
  * - **move**: move every model into another library, keeping its tags, notes,
  *   print history and share links, then forget the now-empty library.
  *
- * The last two only exist for libraries PrintBench owns (uploads libraries).
+ * The last two only exist for libraries Layerlode owns (uploads libraries).
  * An existing-files library is read-only by promise: nothing in it is ever
  * deleted, and a move deletes the original, so neither is offered there. The
  * storage adapter refuses both regardless; this layer only says so first.

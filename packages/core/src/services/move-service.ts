@@ -3,7 +3,7 @@ import type { Database } from '@pb/db'
 import { schema } from '@pb/db'
 import { isSafeRelativePath, joinPath, normalizePath } from '../library/paths'
 import { moveFile, type MoveStrategy } from '../storage/move'
-import { sidecarPath } from '../sidecar/sidecar'
+import { legacySidecarPath, sidecarPath } from '../sidecar/sidecar'
 import { syncSidecar } from './model-service'
 import type { StorageAdapter } from '../storage/types'
 
@@ -394,10 +394,12 @@ async function rollback(
  * tidy up after a move is not a decision it gets to make.
  */
 async function clearSourceFolder(source: StorageAdapter, modelPath: string): Promise<boolean> {
-  try {
-    await source.remove(sidecarPath(modelPath))
-  } catch {
-    // Absent is the normal case.
+  for (const sidecar of [sidecarPath(modelPath), legacySidecarPath(modelPath)]) {
+    try {
+      await source.remove(sidecar)
+    } catch {
+      // Absent is the normal case.
+    }
   }
 
   return pruneEmptyFolder(source, modelPath)

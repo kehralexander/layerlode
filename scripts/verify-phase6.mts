@@ -230,7 +230,7 @@ try {
   check('search vector rebuilt on save', (searchable.rows[0]?.n ?? 0) === 1)
 
   section('Sidecar on disk')
-  const sidecarFile = path.join(managedRoot, 'Uploaded Dragon', '.printbench.json')
+  const sidecarFile = path.join(managedRoot, 'Uploaded Dragon', '.layerlode.json')
   const sidecarText = await readFile(sidecarFile, 'utf8').catch(() => null)
   check('sidecar file exists', sidecarText !== null)
 
@@ -241,7 +241,7 @@ try {
 
   const asFile = await db.execute<{ n: number }>(sql`
     SELECT count(*)::int AS n FROM model_files f JOIN models m ON m.id = f.model_id
-    WHERE m.library_id = ${MANAGED_ID} AND f.filename LIKE '%printbench%'`)
+    WHERE m.library_id = ${MANAGED_ID} AND f.filename LIKE '%layerlode%'`)
   check('the sidecar is never indexed as a model file', (asFile.rows[0]?.n ?? 0) === 0)
 
   section('Restore drill: lose the database, rescan, get it back')

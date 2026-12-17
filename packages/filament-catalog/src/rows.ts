@@ -1,5 +1,5 @@
 /*
- * The catalogue as PrintBench stores it: one row type per entity, keyed by
+ * The catalogue as Layerlode stores it: one row type per entity, keyed by
  * OFD's `uuid`.
  *
  * Why `uuid` and not OFD's `id`: `id` is derived from the record's path, so it
@@ -177,7 +177,7 @@ export interface CatalogSnapshot {
   /**
    * sha256 over the bundled NDJSON files, in `CATALOG_ENTITIES` order. The
    * importer keys on this rather than the dataset version, so a change to how
-   * PrintBench normalises the same upstream data is still re-imported.
+   * Layerlode normalises the same upstream data is still re-imported.
    */
   contentSha256: string
   counts: CatalogCounts

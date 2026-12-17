@@ -42,7 +42,7 @@ export interface Settings {
   viewerMaxBytes: number
   /** Raise metadata-completeness problems (no licence, no tags, and so on). */
   trackMetadataProblems: boolean
-  /** Write .printbench.json into managed libraries as metadata changes. */
+  /** Write .layerlode.json into managed libraries as metadata changes. */
   writeSidecars: boolean
   /** Days the audit trail is kept. Zero keeps it forever. */
   auditRetentionDays: number
@@ -59,7 +59,7 @@ export interface Settings {
   /** When someone is around to clear a print bed, for planning the queue. */
   availability: Availability
   /**
-   * Ask GitHub whether a newer PrintBench has been released.
+   * Ask GitHub whether a newer Layerlode has been released.
    *
    * On by default: an instance nobody tells about a security release is worse
    * than one that reads a public release feed every few hours. It sends
@@ -70,7 +70,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  siteName: 'PrintBench',
+  siteName: 'Layerlode',
   publicSharing: false,
   defaultRole: 'viewer',
   missingGraceDays: 30,

@@ -276,7 +276,7 @@ export function PricingSettingsSection({
               <Field
                 label="Tax"
                 htmlFor="pricing-tax-mode"
-                hint="PrintBench does not decide which rule applies to you. Charging regularly may count as a trade; ask a tax adviser."
+                hint="Layerlode does not decide which rule applies to you. Charging regularly may count as a trade; ask a tax adviser."
               >
                 <Select
                   value={value.taxMode}

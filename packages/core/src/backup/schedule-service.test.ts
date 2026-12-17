@@ -46,7 +46,7 @@ describe('backup schedule', { tags: ['integration'] }, () => {
   const input = (overrides: Partial<BackupScheduleInput> = {}): BackupScheduleInput => ({
     enabled: true,
     s3ConnectionId: connectionId,
-    prefix: 'printbench-backups',
+    prefix: 'layerlode-backups',
     cron: '30 2 * * *',
     keep: 7,
     passphrase: PASSPHRASE,
@@ -159,7 +159,7 @@ describe('backup schedule', { tags: ['integration'] }, () => {
     expect(saved).toEqual({ ok: false, error: refuse })
     expect(await getBackupSchedule(db)).toBeNull()
     expect(checked.map((location) => [location.s3Bucket, location.s3Prefix])).toEqual([
-      ['shared-bucket', 'printbench-backups'],
+      ['shared-bucket', 'layerlode-backups'],
     ])
 
     // And the location the worker writes to is the same place, writable.
@@ -167,7 +167,7 @@ describe('backup schedule', { tags: ['integration'] }, () => {
     await saveBackupSchedule(db, input(), check)
     const location = await backupLocation(db)
     expect(location.ok && [location.data.s3Prefix, location.data.allowWrites]).toEqual([
-      'printbench-backups',
+      'layerlode-backups',
       true,
     ])
   })

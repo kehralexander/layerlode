@@ -14,7 +14,7 @@ const updateNotice: Activity = {
   id: 'update-available',
   kind: 'update',
   state: 'available',
-  label: 'PrintBench 0.9.0 is available',
+  label: 'Layerlode 0.9.0 is available',
   href: '/admin/settings',
   version: '0.9.0',
 }

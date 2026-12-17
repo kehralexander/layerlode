@@ -1,4 +1,4 @@
-# Releasing PrintBench
+# Releasing Layerlode
 
 Pushing a version tag is the action that publishes a release. Merging to `main`
 does not publish anything. Prepare and finish one release at a time.
@@ -16,16 +16,9 @@ does not publish anything. Prepare and finish one release at a time.
    printed added/removed table into the PR, and mention the dataset version in
    the release note. `release:check` warns when the snapshot is over 30 days
    old; releasing with older data is allowed, for example when upstream is down.
-4. Update the companion documentation for changed behaviour, including migrations,
-   backup/restore guidance and environment-variable reference changes. The app
-   repository owns release notes, contributor setup/checks, invariants, security
-   policy and this checklist; do not edit their generated docs-site copies.
-   In a sibling `printbench-docs` checkout, run `npm ci`, `npm run docs:sync --
---source ../printbench` and `npm run docs:check -- --source ../printbench`.
-   Review and commit the generated notes, navigation and shared guidance along
-   with any handwritten page changes. Land app changes first, then the docs
-   update: documentation CI compares against the app repository's `main`.
-   The app release note is also the source for the GitHub release body.
+4. Update the guides in `docs/` for changed behaviour, including migrations,
+   backup/restore guidance and environment-variable changes. The release note is
+   also the source for the GitHub release body.
 5. With a migrated development/test database, run `npm run check`. Run relevant
    verification scripts and `npm run build` for changes affecting builds.
 6. Run `npm run release:check -- v<version>`. This validates the version and notes,
@@ -38,7 +31,7 @@ does not publish anything. Prepare and finish one release at a time.
 For example, once the prepared version is `0.7.0`:
 
 ```bash
-git tag -a v0.7.0 -m "PrintBench v0.7.0"
+git tag -a v0.7.0 -m "Layerlode v0.7.0"
 git push origin v0.7.0
 ```
 
@@ -84,16 +77,17 @@ Firefox’s `about:debugging`. Firefox signing is only needed for distribution.
 Tagged releases attach the Chrome/Edge ZIP. For stable tags the release workflow
 also signs and attaches the Firefox XPI when `AMO_JWT_ISSUER` and
 `AMO_JWT_SECRET` are configured as GitHub Actions secrets. Use a Mozilla Add-ons
-maintainer account with access to the unlisted `clipper@printbench.app` add-on.
+maintainer account with access to the unlisted add-on whose ID is set in
+`apps/clipper/build.mjs`.
 The first submission may require account or add-on setup in the Mozilla developer
 hub. Provide the clipper privacy documentation and a way for reviewers to test
 the extension. Prerelease builds use the base manifest version and can be loaded
 temporarily in Firefox.
 
 If signing credentials were unavailable during the run, build the exact stable
-tag, submit `printbench-clipper-firefox-unsigned.zip` to Mozilla for unlisted
+tag, submit `layerlode-clipper-firefox-unsigned.zip` to Mozilla for unlisted
 signing, download the signed XPI, then attach it to that GitHub release as
-`printbench-clipper-firefox.xpi`. Keep a copy of the signed XPI if retrying a
+`layerlode-clipper-firefox.xpi`. Keep a copy of the signed XPI if retrying a
 partially published release. Mozilla accepts each add-on version only once.
 See [Mozilla’s signing and distribution guide](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
 

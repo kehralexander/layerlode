@@ -72,7 +72,7 @@ function toEntry(input: PrintFormInput): Omit<PrintEntry, 'modelId'> {
     /*
      * Spoolman owns stock when configured, and something else reports usage to
      * it. Leaving usage undefined records none on a new print and keeps an old
-     * print's as it was, so PrintBench never deducts on its own.
+     * print's as it was, so Layerlode never deducts on its own.
      */
     filamentUsage: spoolmanEnabled() ? undefined : input.filamentUsage,
     filamentCostManual: input.filamentCostManual,

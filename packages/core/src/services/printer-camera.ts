@@ -33,12 +33,12 @@ export interface CameraEndpoints {
   start: string | null
 }
 
-/** Whether PrintBench can show this kind of host's camera at all. */
+/** Whether Layerlode can show this kind of host's camera at all. */
 export function hasCamera(protocol: PrintHostProtocol): boolean {
   return protocol === 'kx-bridge'
 }
 
-/** Where a host's camera is, or null when it has none PrintBench can show. */
+/** Where a host's camera is, or null when it has none Layerlode can show. */
 export function cameraEndpoints(
   host: Pick<PrintHostConfig, 'protocol' | 'endpoint'>,
 ): CameraEndpoints | null {
@@ -62,7 +62,7 @@ export function cameraEndpoints(
  * off: the host answered and has no picture (KX-Bridge's 503).
  * unreachable: no answer, or not one that made sense.
  * refused: the host turned the API key down.
- * unsupported: not a host with a camera PrintBench can show.
+ * unsupported: not a host with a camera Layerlode can show.
  */
 export type CameraFailure = 'off' | 'unreachable' | 'refused' | 'unsupported'
 
@@ -187,7 +187,7 @@ export async function startPrinterCamera(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const start = cameraEndpoints(host)?.start
-  if (!start) return { ok: false, error: `${host.name} has no camera PrintBench can switch on.` }
+  if (!start) return { ok: false, error: `${host.name} has no camera Layerlode can switch on.` }
   try {
     const response = await fetchImpl(start, {
       method: 'POST',
@@ -202,7 +202,7 @@ export async function startPrinterCamera(
   }
 }
 
-/** Whether PrintBench can switch this kind of host's chamber light. */
+/** Whether Layerlode can switch this kind of host's chamber light. */
 export function hasLight(protocol: PrintHostProtocol): boolean {
   return protocol === 'kx-bridge'
 }
@@ -252,7 +252,7 @@ export async function setPrinterLight(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!hasLight(host.protocol) || !isValidEndpoint(host.endpoint)) {
-    return { ok: false, error: `${host.name} has no light PrintBench can switch.` }
+    return { ok: false, error: `${host.name} has no light Layerlode can switch.` }
   }
   try {
     const response = await fetchImpl(`${baseUrl(host.endpoint)}/api/light`, {

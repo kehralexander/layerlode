@@ -70,7 +70,7 @@ export function ExportPanel({ managedLibraries }: { managedLibraries: number }) 
           <span className="font-medium">Include uploaded files</span>
           <span className="block text-[var(--color-ink-muted)]">
             {managedLibraries > 0
-              ? 'The model files in libraries PrintBench stores uploads in. This can make the backup very large. Folders you pointed PrintBench at, and S3 libraries, are never copied.'
+              ? 'The model files in libraries Layerlode stores uploads in. This can make the backup very large. Folders you pointed Layerlode at, and S3 libraries, are never copied.'
               : 'There are no upload libraries on local disk, so there is nothing to include.'}
           </span>
         </span>

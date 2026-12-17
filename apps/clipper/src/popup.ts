@@ -100,7 +100,7 @@ async function updateLatest() {
     status.textContent = latest.submissionError
       ? 'Could not submit import'
       : submitting
-        ? 'Sending to PrintBench…'
+        ? 'Sending to Layerlode…'
         : 'Waiting for submission confirmation'
     showDetail(latest.submissionError ?? '')
     accountSettings.hidden = !latest.settingsHint && !latest.submissionError
@@ -134,7 +134,7 @@ async function updateLatest() {
         retry.hidden = !retryAvailable
         break
       default:
-        throw new Error('PrintBench did not return an import status.')
+        throw new Error('Layerlode did not return an import status.')
     }
   } catch (error) {
     if (current !== revision) return
@@ -148,7 +148,7 @@ async function updateLatest() {
 async function initialize() {
   connection = await readConnection()
   if (!connection) {
-    note.textContent = 'Open Settings to connect this browser to PrintBench.'
+    note.textContent = 'Open Settings to connect this browser to Layerlode.'
     return
   }
   if (!(await browser.permissions.contains(hostPermission(connection.origin)))) {
@@ -166,7 +166,7 @@ async function initialize() {
     if (source) {
       note.textContent = libraries.length
         ? new URL(source.sourceUrl).hostname.replace(/^www\./, '')
-        : 'No libraries are available. Ask a PrintBench administrator to configure writable storage and enable scanning.'
+        : 'No libraries are available. Ask a Layerlode administrator to configure writable storage and enable scanning.'
       const last = await readStorage<{ connectionId: string; libraryId: string }>(LAST_LIBRARY)
       library.replaceChildren(
         ...(libraries.length > 1 ? [new Option('Choose a library', '')] : []),

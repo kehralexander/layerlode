@@ -20,7 +20,7 @@ export default async function SetupRestorePage() {
         eyebrow="First run"
         icon={<ArchiveRestore />}
         title="Restore from a backup"
-        description="Bring across everything from another PrintBench: accounts, libraries, tags, print history and settings. You then sign in with an account from that instance."
+        description="Bring across everything from another Layerlode: accounts, libraries, tags, print history and settings. You then sign in with an account from that instance."
       />
 
       <FirstRunRestore

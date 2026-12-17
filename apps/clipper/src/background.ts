@@ -14,7 +14,7 @@ async function sendImport({
   try {
     const connection = await readConnection()
     if (!connection || connection.id !== connectionId) {
-      throw new Error('The PrintBench connection changed. Reopen the popup and try again.')
+      throw new Error('The Layerlode connection changed. Reopen the popup and try again.')
     }
     const source = modelSource(url)
     if (!source || !libraryId) throw new Error('Choose a library and open a supported model page.')
@@ -23,7 +23,7 @@ async function sendImport({
     await saveLatestImport(latest)
     try {
       const { id } = await submitImport(connection, input)
-      if (typeof id !== 'string' || !id) throw new Error('PrintBench did not return an import ID.')
+      if (typeof id !== 'string' || !id) throw new Error('Layerlode did not return an import ID.')
       await saveLatestImport({ ...latest, id })
     } catch (error) {
       await saveLatestImport({

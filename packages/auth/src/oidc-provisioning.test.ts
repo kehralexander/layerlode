@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { groupMappingFromEnv, groupsFromClaims, mapsRoles, ssoVerdict } from './oidc-provisioning'
 
 const mapping = groupMappingFromEnv({
-  OIDC_ADMIN_GROUPS: 'PrintBench Admins',
+  OIDC_ADMIN_GROUPS: 'Layerlode Admins',
   OIDC_MEMBER_GROUPS: 'makers, family',
   OIDC_ALLOWED_GROUPS: 'guests',
 })
@@ -20,7 +20,7 @@ describe('SSO groups to roles', () => {
   })
 
   it('gives the highest role any group grants', () => {
-    expect(ssoVerdict(['printbench admins', 'makers'], mapping)).toEqual({
+    expect(ssoVerdict(['layerlode admins', 'makers'], mapping)).toEqual({
       allowed: true,
       role: 'admin',
     })

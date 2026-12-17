@@ -1,6 +1,6 @@
 # Slicing at print time
 
-A 3MF waits in the queue; G-code lands on the printer. PrintBench slices the
+A 3MF waits in the queue; G-code lands on the printer. Layerlode slices the
 3MF for the printer it is about to go to, with that printer's profiles, at the
 moment someone presses Print. This is for easy, uncomplicated prints. For
 anything that needs care (supports painted by hand, modifiers, odd materials),
@@ -57,10 +57,10 @@ What we checked on this machine (Anycubic Slicer Next 2.0.0.5 and OrcaSlicer
 ### Licensing
 
 OrcaSlicer, Anycubic Slicer Next, every WASM port and the REST wrappers above
-are AGPL-3.0. PrintBench runs the slicer as a **separate, unmodified program**
+are AGPL-3.0. Layerlode runs the slicer as a **separate, unmodified program**
 (an aggregate, like calling `ffmpeg`), never imports, links or bundles it, and
 does not ship it in its images. You install the slicer yourself and point
-PrintBench at it.
+Layerlode at it.
 
 ## 2. The plan
 
@@ -147,7 +147,7 @@ browser polls the slice ── done ──► the usual Send & start (KX-Bridge 
     filament profile. Picked on the Printers admin page.
 - At slice time the process (layer height preset) and filament profile can be
   changed from the defaults, limited to the ones compatible with the machine.
-- `inherits` chains are resolved by PrintBench (own code, `packages/core`) and
+- `inherits` chains are resolved by Layerlode (own code, `packages/core`) and
   each profile is written to the work dir flattened, because a preset the CLI
   cannot resolve silently falls back to PLA defaults.
 
@@ -157,7 +157,7 @@ The rule lives in `packages/core/src/slicing/printer-fit.ts`:
 
 | What the request points at                     | Which printers it may go to                                                                |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| a slice PrintBench made                        | **only the printer it was sliced for**. Re-slicing for another printer replaces the slice. |
+| a slice Layerlode made                         | **only the printer it was sliced for**. Re-slicing for another printer replaces the slice. |
 | G-code (from the library) with `printer_model` | printers with the same model, or with no model set; never a printer of a different model   |
 | an unsliced 3MF                                | any printer with slicing set up ("Slice & print"); never sent unsliced                     |
 
@@ -235,7 +235,7 @@ is one print, so it is one request:
 ### Out of scope, on purpose
 
 - Picking plates ad hoc on a whole request (it is split instead), arranging,
-  supports painted in PrintBench, per-object settings. The 3MF carries what it carries.
+  supports painted in Layerlode, per-object settings. The 3MF carries what it carries.
 - Thumbnails in the sliced G-code (headless CLI renders none).
 - Bundling a slicer in the Docker images (licensing, and a 300 MB GUI app in a
   worker image).

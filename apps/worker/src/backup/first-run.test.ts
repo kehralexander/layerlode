@@ -54,7 +54,7 @@ const SOURCE = {
   region: 'eu-west-1',
   accessKeyId: 'FIRSTRUNACCESSKEY',
   secretAccessKey: 'first-run-secret-access-key',
-  prefix: 'printbench-backups',
+  prefix: 'layerlode-backups',
 }
 
 describe('first-run restore from a bucket', { tags: ['integration'] }, () => {

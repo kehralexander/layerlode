@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * Is a newer PrintBench released than the one running?
+ * Is a newer Layerlode released than the one running?
  *
  * Self-hosted installs have nobody watching a release feed for them, so an
  * instance can sit months behind a security fix without anyone noticing. This
@@ -151,7 +151,7 @@ export async function fetchLatestRelease(
       'x-github-api-version': '2022-11-28',
       // GitHub requires a User-Agent. It names the software and nothing else:
       // not the version, not the instance, not who is asking.
-      'user-agent': 'PrintBench',
+      'user-agent': 'Layerlode',
     },
     redirect: 'error',
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

@@ -5,7 +5,7 @@
  * nozzle and limits, and on another machine it ranges from a failed print to a
  * nozzle driven into the bed. So the queue is printer-aware:
  *
- *   a slice PrintBench made     only the printer it was sliced for
+ *   a slice Layerlode made     only the printer it was sliced for
  *   G-code from the library     printers of the model it names, or of no
  *                               stated model; never a different model
  *   a mesh or project (3MF)     sliced first, for any printer that has slicing

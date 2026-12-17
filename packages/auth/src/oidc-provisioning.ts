@@ -1,7 +1,7 @@
 import { ROLES, type Role } from './roles'
 
 /**
- * Who an SSO sign-in is, as far as PrintBench is concerned: whether they may
+ * Who an SSO sign-in is, as far as Layerlode is concerned: whether they may
  * come in at all, and with which role.
  *
  * Driven by the identity provider's groups claim, so access is managed where

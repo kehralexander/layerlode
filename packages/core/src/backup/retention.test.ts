@@ -15,10 +15,13 @@ import {
  */
 
 const at = (day: number) => backupObjectName(new Date(Date.UTC(2026, 10, day, 2, 30)))
+/** A scheduled backup written before the rename to Layerlode. */
+const legacyAt = (day: number) =>
+  `printbench-2026-11-${String(day).padStart(2, '0')}T02-30-00Z.encrypted.pbbackup`
 
 describe('backup retention', () => {
   it('names backups so they sort by time', () => {
-    expect(at(3)).toBe('printbench-2026-11-03T02-30-00Z.encrypted.pbbackup')
+    expect(at(3)).toBe('layerlode-2026-11-03T02-30-00Z.encrypted.llbackup')
     expect([at(10), at(2), at(28)].sort()).toEqual([at(2), at(10), at(28)])
     expect(isBackupObjectName(at(3))).toBe(true)
   })
@@ -36,6 +39,20 @@ describe('backup retention', () => {
       [at(1)],
     ],
     ['keeps the new backup even if its clock is behind', [at(5), at(6), at(3)], 1, at(3), [at(5)]],
+    [
+      'ages out backups from before the rename by time, not by name',
+      [legacyAt(1), legacyAt(2), at(3), at(4)],
+      2,
+      at(4),
+      [legacyAt(2), legacyAt(1)],
+    ],
+    [
+      'keeps a newer backup from before the rename over an older new one',
+      [at(1), legacyAt(2), at(3)],
+      2,
+      at(3),
+      [at(1)],
+    ],
   ])('%s', (_label, names, keep, written, expected) => {
     const pruned = backupsToPrune(names, keep, written)
     expect(pruned).not.toContain(written)
@@ -46,6 +63,7 @@ describe('backup retention', () => {
 
   it.each([
     ['a backup in an instance folder', `${instance}/${at(3)}`, true],
+    ['a backup from before the rename', `${instance}/${legacyAt(3)}`, true],
     ['a backup at the top of the prefix', at(3), false],
     ['a folder that is not an instance id', `models/${at(3)}`, false],
     ['a file that is not a backup', `${instance}/notes.txt`, false],

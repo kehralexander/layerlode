@@ -68,6 +68,8 @@ export const BACKUP_PASSPHRASE_MIN_LENGTH = 12
 const SCRYPT_PARAMS = { N: 2 ** 16, r: 8, p: 1 }
 const SCRYPT_MAXMEM = 256 * 1024 * 1024
 
+// Part of every backup key's derivation: they keep the project's old name, or no
+// existing backup could be decrypted.
 const WRAP_INFO = 'printbench-backup/v1/wrap'
 const PAYLOAD_INFO = 'printbench-backup/v1/payload'
 const SECRETS_INFO = 'printbench-backup/v1/secrets'
@@ -272,7 +274,7 @@ export interface ParsedHeader {
  */
 export function parseEnvelopeHeader(start: Buffer): ParsedHeader {
   if (!isEncryptedBackup(start))
-    throw new EnvelopeError('That is not an encrypted PrintBench backup.')
+    throw new EnvelopeError('That is not an encrypted Layerlode backup.')
   if (start.length < MAGIC.length + LENGTH_BYTES) throw new EnvelopeError('The backup is damaged.')
   const length = start.readUInt32BE(MAGIC.length)
   const bodyOffset = MAGIC.length + LENGTH_BYTES + length
@@ -289,7 +291,7 @@ export function parseEnvelopeHeader(start: Buffer): ParsedHeader {
   const version = (raw as { envelope?: unknown } | null)?.envelope
   if (typeof version === 'number' && version !== ENVELOPE_VERSION) {
     throw new EnvelopeError(
-      `That backup is encrypted with version ${version}; this version of PrintBench reads version ${ENVELOPE_VERSION}.`,
+      `That backup is encrypted with version ${version}; this version of Layerlode reads version ${ENVELOPE_VERSION}.`,
     )
   }
   const parsed = envelopeHeaderSchema.safeParse(raw)

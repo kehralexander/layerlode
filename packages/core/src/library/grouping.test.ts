@@ -98,17 +98,17 @@ describe('grouping', () => {
       [
         dir(
           'Cosmic Duo',
-          ['.printbench-package.json', 'Assembly Instructions.pdf', 'Complete Package.zip'],
+          ['.layerlode-package.json', 'Assembly Instructions.pdf', 'Complete Package.zip'],
           [
             dir('Cosmic Duo/images', ['preview.webp']),
             dir(
               'Cosmic Duo/Astro',
-              ['.printbench.json'],
+              ['.layerlode.json'],
               [dir('Cosmic Duo/Astro/STL Files', ['astro.stl'])],
             ),
             dir(
               'Cosmic Duo/Rocket',
-              ['.printbench.json'],
+              ['.layerlode.json'],
               [dir('Cosmic Duo/Rocket/STL Files', ['rocket.stl'])],
             ),
           ],
@@ -139,7 +139,7 @@ describe('grouping', () => {
     const tree = dir(
       '',
       [],
-      [dir('Bundle', ['.printbench-package.json'], [dir('Bundle/Child', ['child.stl'])])],
+      [dir('Bundle', ['.layerlode-package.json'], [dir('Bundle/Child', ['child.stl'])])],
     )
 
     const result = groupModels(tree)
@@ -280,7 +280,7 @@ describe('grouping', () => {
       const tree = dir(
         '',
         [],
-        [dir('Explicit', ['.printbench.json', 'top.stl'], [dir('Explicit/Sub', ['sub.stl'])])],
+        [dir('Explicit', ['.layerlode.json', 'top.stl'], [dir('Explicit/Sub', ['sub.stl'])])],
       )
       const result = groupModels(tree)
 
@@ -290,6 +290,28 @@ describe('grouping', () => {
       // stopping the descent without taking the files below would leave
       // sub.stl belonging to no model at all.
       expect(filePaths(result.models[0]!)).toEqual(['Explicit/Sub/sub.stl', 'Explicit/top.stl'])
+    })
+
+    /*
+     * Libraries mounted read-only keep sidecars named before the rename to
+     * Layerlode forever. If those stopped counting, explicit models would
+     * split apart and packages would lose their boundaries on the next scan.
+     */
+    it.each([
+      ['.printbench.json', false],
+      ['.printbench-package.json', true],
+    ])('still honours %s from before the rename', (sidecar, isPackage) => {
+      const tree = dir(
+        '',
+        [],
+        [dir('Explicit', [sidecar, 'top.stl'], [dir('Explicit/Sub', ['sub.stl'])])],
+      )
+      const result = groupModels(tree)
+      const explicit = result.models.find((model) => model.path === 'Explicit')!
+
+      expect(explicit.isPackage).toBe(isPackage)
+      expect(filePaths(explicit)).not.toContain(`Explicit/${sidecar}`)
+      expect(paths(result)).toEqual(isPackage ? ['Explicit', 'Explicit/Sub'] : ['Explicit'])
     })
 
     /*
@@ -304,7 +326,7 @@ describe('grouping', () => {
         [
           dir(
             'Goblin Warband',
-            ['.printbench.json'],
+            ['.layerlode.json'],
             [
               dir(
                 'Goblin Warband/Archer',
@@ -330,7 +352,7 @@ describe('grouping', () => {
     })
 
     it('is never itself one of the model files', () => {
-      const tree = dir('', [], [dir('Dragon', ['.printbench.json', 'body.stl'])])
+      const tree = dir('', [], [dir('Dragon', ['.layerlode.json', 'body.stl'])])
       const result = groupModels(tree)
 
       expect(filePaths(result.models[0]!)).toEqual(['Dragon/body.stl'])
@@ -343,7 +365,7 @@ describe('grouping', () => {
     it('does not turn the library root into a model', () => {
       const tree = dir(
         '',
-        ['.printbench.json'],
+        ['.layerlode.json'],
         [dir('Red Dragon', ['red.stl']), dir('Blue Dragon', ['blue.stl'])],
       )
       const result = groupModels(tree)
@@ -362,7 +384,7 @@ describe('grouping', () => {
             [
               dir(
                 'Pack/Kit',
-                ['.printbench.json'],
+                ['.layerlode.json'],
                 [dir('Pack/Kit/Piece A', ['a.stl']), dir('Pack/Kit/Piece B', ['b.stl'])],
               ),
               dir('Pack/Loose Model', ['loose.stl']),
@@ -385,7 +407,7 @@ describe('grouping', () => {
         dir(
           '',
           [],
-          [dir('Set', ['.printbench.json', 'base.stl'], [dir('Set/Variant A', ['a.stl'])])],
+          [dir('Set', ['.layerlode.json', 'base.stl'], [dir('Set/Variant A', ['a.stl'])])],
         )
 
       for (const mode of ['deepest', 'top_level', 'flat'] as const) {
@@ -542,7 +564,7 @@ describe('paths', () => {
     ]) {
       expect(isIgnoredName(name), name).toBe(true)
     }
-    for (const name of ['body.stl', 'readme.txt', '.printbench.json', '.printbench-package.json']) {
+    for (const name of ['body.stl', 'readme.txt', '.layerlode.json', '.layerlode-package.json']) {
       expect(isIgnoredName(name), name).toBe(false)
     }
   })

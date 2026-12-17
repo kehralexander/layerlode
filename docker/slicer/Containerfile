@@ -1,15 +1,15 @@
-# The PrintBench worker with Anycubic Slicer Next, for print-time slicing
+# The Layerlode worker with Anycubic Slicer Next, for print-time slicing
 # (docs/slicing.md). Only the worker needs it; web and nginx keep the plain
 # image.
 #
 # Never publish this image: the slicer is AGPL vendor software with closed
-# libraries, and PrintBench does not ship it. Build it into a registry only
+# libraries, and Layerlode does not ship it. Build it into a registry only
 # you can pull from.
 #
 # MIRROR prefixes the base images, e.g. "harbor.example/" for a pull-through
 # cache whose paths keep the upstream registry name.
 ARG MIRROR=
-ARG PRINTBENCH_VERSION
+ARG LAYERLODE_VERSION
 
 # Unpack the AppImage without running it: its squashfs starts where the ELF
 # runtime's section headers end (e_shoff + e_shentsize * e_shnum).
@@ -31,7 +31,7 @@ RUN curl -fsSL -o slicer.AppImage \
  && mkdir -p /opt/anycubic \
  && cp -r appdir/bin appdir/lib appdir/resources /opt/anycubic/
 
-FROM ${MIRROR}ghcr.io/kehralexander/printbench:${PRINTBENCH_VERSION}
+FROM ${MIRROR}ghcr.io/kehralexander/printbench:${LAYERLODE_VERSION}
 USER root
 # What the binary links against beyond its own lib/. It never opens a window,
 # but the GTK/WebKit/GStreamer libraries still have to load.

@@ -17,6 +17,7 @@ const IV_BYTES = 12
 const TAG_BYTES = 16
 const SALT_BYTES = 16
 const SCRYPT = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
+// Keeps the project's old name: existing passphrase verifiers were made with it.
 const VERIFIER_TEXT = 'printbench-backup'
 
 export function newSalt(): string {

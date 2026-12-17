@@ -1,4 +1,4 @@
-# Deploying PrintBench
+# Deploying Layerlode
 
 Postgres is the only infrastructure dependency. There is no Redis, no message
 broker and nothing to compile — which is the whole point of the project.
@@ -30,7 +30,7 @@ and create your admin account. Create a library for
 uploads and add your first model. To index an existing folder, set `LIBRARY_PATH`
 in a `.env` file next to `compose.yaml`, run `docker compose up -d` again, and
 select `/libraries` in the library setup. The existing folder is mounted read-only.
-Set `PRINTBENCH_PORT` in the same file if port 8080 is in use, and open the new port.
+Set `LAYERLODE_PORT` in the same file if port 8080 is in use (older files used `PRINTBENCH_PORT`, which still works), and open the new port.
 
 The quick start listens on localhost. It generates the PostgreSQL password and
 auth secret once and stores them in the `credentials` volume. Keep that volume
@@ -42,7 +42,7 @@ new release, and run `docker compose up -d` from the same folder. The Compose
 file selects the matching application and nginx versions. If you already have a
 deployment, keep using its Compose files and follow its normal upgrade procedure.
 
-You can also [build PrintBench from source](#docker-compose-from-source).
+You can also [build Layerlode from source](#docker-compose-from-source).
 
 ## Docker Compose from source
 
@@ -201,10 +201,10 @@ what each error message means.
 
 ## Spoolman
 
-Set `SPOOLMAN_URL` and Spoolman becomes the filament inventory. PrintBench
+Set `SPOOLMAN_URL` and Spoolman becomes the filament inventory. Layerlode
 only writes to it when a KX-Bridge slot's spool is changed, and then only the
 spools' locations (`PATCH /api/v1/spool/<id>`). The server fetches from that address, so point it at the internal
-one when Spoolman runs alongside PrintBench: a Compose container name such as
+one when Spoolman runs alongside Layerlode: a Compose container name such as
 `http://spoolman:8000`, or a Kubernetes service such as
 `http://spoolman.spoolman.svc.cluster.local`. That skips the reverse proxy and
 external DNS, a common source of intermittent "Spoolman could not be reached"
@@ -256,21 +256,21 @@ show a camera.
 camera, or it is switched off) the card says _Camera is off_. Members and
 admins, who may send prints, also get _Turn camera on_, which asks the bridge
 to start it (`POST /api/camera/start`) and is recorded in the audit log.
-PrintBench never turns a camera off: others may be watching, and KX-Bridge's
+Layerlode never turns a camera off: others may be watching, and KX-Bridge's
 stop also suppresses its automatic start for the rest of the print. To have
 the camera on whenever the printer prints, set `camera_on_print` in
 KX-Bridge's settings.
 
 **Chamber light.** Beside _Show camera_, members and admins also get _Turn
 light on_ / _Turn light off_, so a camera in a dark room has something to show.
-PrintBench reads the light's state from the bridge (`GET /api/state`) when the
+Layerlode reads the light's state from the bridge (`GET /api/state`) when the
 card is shown, switches it with `POST /api/light` at the brightness last set on
 the printer, and records each switch in the audit log. A bridge that does not
 report the light gets no control.
 
 **Keep the bridge private.** KX-Bridge has no authentication on any endpoint,
 the camera included, and the same port can start prints. Do not publish its
-port (7125 by default) to the internet or an untrusted network. PrintBench only
+port (7125 by default) to the internet or an untrusted network. Layerlode only
 needs to reach it from the worker and web containers, for example over the
 Compose network or your LAN.
 
@@ -282,13 +282,13 @@ Compose network or your LAN.
 
 **Settings → Backup** downloads one `.pbbackup` file holding everything the
 instance knows: accounts, libraries, models, tags, collections, print history,
-printers, settings and the audit trail. Restoring it makes another PrintBench a
+printers, settings and the audit trail. Restoring it makes another Layerlode a
 copy of this one.
 
 Two choices when you download:
 
-- **Include uploaded files** adds the model files from libraries PrintBench
-  stores uploads in. Folders you pointed PrintBench at, and S3 libraries, are
+- **Include uploaded files** adds the model files from libraries Layerlode
+  stores uploads in. Folders you pointed Layerlode at, and S3 libraries, are
   never copied — they are yours, and they are already somewhere.
 - **A passphrase** carries printer keys, S3 secrets and import sign-ins across,
   re-encrypted so that the new instance does not need the old
@@ -309,7 +309,7 @@ To restore:
   everything and signs everyone out. It either completes or changes nothing:
   the database is rebuilt in a single transaction.
 
-A backup restores into the same or a newer PrintBench, never an older one. If
+A backup restores into the same or a newer Layerlode, never an older one. If
 your existing folders are mounted at a different path on the new server, their
 models show as missing until the mount matches; nothing is deleted meanwhile.
 
@@ -323,7 +323,7 @@ its own (no library may index it) and a key that can write and delete there; see
 [S3 storage](s3-storage.md#scheduled-backups).
 
 Every scheduled backup is **encrypted as a whole**, email addresses and password
-hashes included. You choose a passphrase when you set it up, and PrintBench keeps
+hashes included. You choose a passphrase when you set it up, and Layerlode keeps
 only a key sealed under it:
 
 - The server can write backups but cannot read them. Someone who takes the
@@ -338,7 +338,9 @@ only a key sealed under it:
   one; older backups still need the old one, and the list marks them.
 
 Each instance writes into a folder of its own under the prefix:
-`<prefix>/<instance id>/printbench-<time>.encrypted.pbbackup`. The instance id
+`<prefix>/<instance id>/layerlode-<time>.encrypted.llbackup` (backups from before
+the rename to Layerlode are `printbench-<time>.encrypted.pbbackup`; both are
+listed, restored and aged out alike). The instance id
 belongs to the server, not the data. It is not in backups, and a restore keeps
 the id of the server it restores onto. So restoring onto the same server
 carries on in the same folder, and a new server restored from an old one
@@ -359,7 +361,8 @@ To restore one:
 - **On a new server**, open _Restore from a backup_ on the first-run setup
   screen and choose _An S3 bucket_. Enter the bucket, its endpoint (blank for
   AWS) and region, an access key that can read it, and the prefix the old
-  server's schedule used (`printbench-backups` unless you changed it). _List
+  server's schedule used (`layerlode-backups` unless you changed it, or
+  `printbench-backups` for a schedule set up before the rename to Layerlode). _List
   backups_ shows every backup under that prefix, from every instance folder,
   newest first, with the date and version each was taken by. Choose one, enter
   its passphrase, check what it holds, and restore. These bucket details are
@@ -430,11 +433,13 @@ a scan, and the files are already on disk.
 
 ### The sidecar, which is the real safety net
 
-With `writeSidecars` on (the default), a `.printbench.json` is written beside
+With `writeSidecars` on (the default), a `.layerlode.json` is written beside
 each model in a writable library holding its tags, creator, notes, licence
 details, and source or additional links. The database can then be rebuilt from
 disk alone: drop it, migrate, rescan, and
 the metadata comes back. There is a test that performs exactly that drill.
+Sidecars written before the rename to Layerlode, named `.printbench.json`, are
+read too.
 
 It is worth doing once yourself, on purpose, before you need it.
 
@@ -461,7 +466,7 @@ The check reads one public, unauthenticated URL
 (`api.github.com/repos/kehralexander/printbench/releases/latest`) at most every six
 hours, and sends nothing about the instance, its library or its users — not even
 the installed version. Prereleases and drafts are ignored, and a version string
-PrintBench cannot parse (a fork, or a local build) is never reported as out of
+Layerlode cannot parse (a fork, or a local build) is never reported as out of
 date.
 
 Turn **Check for new versions** off if the instance must make no outbound

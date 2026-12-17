@@ -54,8 +54,8 @@ describe('sanitizeUploadPath', () => {
   })
 
   it('refuses dotfiles, which could shadow our own sidecar', () => {
-    expect(sanitizeUploadPath('.printbench.json')).toBeNull()
-    expect(sanitizeUploadPath('Red Dragon/.printbench.json')).toBeNull()
+    expect(sanitizeUploadPath('.layerlode.json')).toBeNull()
+    expect(sanitizeUploadPath('Red Dragon/.layerlode.json')).toBeNull()
     expect(sanitizeUploadPath('.hidden.stl')).toBeNull()
   })
 

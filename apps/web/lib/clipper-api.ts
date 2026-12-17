@@ -4,7 +4,7 @@ import { readClipperTokenUser } from '@/lib/clipper-tokens'
 
 export function clipperJson(body: object, status = 200): Response {
   const headers = new Headers({ 'Cache-Control': 'private, no-store' })
-  if (status === 401) headers.set('WWW-Authenticate', 'Bearer realm="PrintBench clipper"')
+  if (status === 401) headers.set('WWW-Authenticate', 'Bearer realm="Layerlode clipper"')
   return Response.json(body, { status, headers })
 }
 
@@ -17,13 +17,13 @@ export async function withClipperUser(
   try {
     const db = getDb()
     const user = await readClipperTokenUser(db, request.headers.get('Authorization'))
-    if (!user) return clipperJson({ error: 'Enter a valid PrintBench connection token.' }, 401)
+    if (!user) return clipperJson({ error: 'Enter a valid Layerlode connection token.' }, 401)
     if (!can(user, 'file:upload')) return clipperJson({ error: 'Upload access is required.' }, 403)
     return await execute(db, user)
   } catch (error) {
     if (error instanceof PolicyError)
       return clipperJson({ error: 'Upload access is required.' }, 403)
     if (error instanceof MakerWorldImportError) return clipperJson({ error: error.message }, 400)
-    return clipperJson({ error: 'PrintBench could not complete this request. Try again.' }, 503)
+    return clipperJson({ error: 'Layerlode could not complete this request. Try again.' }, 503)
   }
 }

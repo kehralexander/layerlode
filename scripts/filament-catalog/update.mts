@@ -5,7 +5,7 @@
  *   npm run filaments:update                              # latest release
  *   npm run filaments:update -- --tag dataset-v2026.11.23 # a specific one
  *
- * This is the ONLY place PrintBench talks to OFD. The output is committed and
+ * This is the ONLY place Layerlode talks to OFD. The output is committed and
  * ships in the image, and the worker imports it at boot with no network. See
  * docs/filament-catalog.md for why.
  *
@@ -39,7 +39,7 @@ const LOGO_BOX = { width: 256, height: 128 }
 
 const { values: args } = parseArgs({ options: { tag: { type: 'string' } } })
 
-const headers: Record<string, string> = { 'user-agent': 'printbench-filament-catalog-update' }
+const headers: Record<string, string> = { 'user-agent': 'layerlode-filament-catalog-update' }
 if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`
 
 async function get(url: string): Promise<Response> {

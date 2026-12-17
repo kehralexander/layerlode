@@ -104,7 +104,7 @@ export function PrinterCamera({
   const diagnose = useCallback(async (current: CameraLinks) => {
     const response = await fetch(current.snapshot, { cache: 'no-store' }).catch(() => null)
     if (!response) {
-      setProblem({ kind: 'error', message: 'PrintBench could not be reached.' })
+      setProblem({ kind: 'error', message: 'Layerlode could not be reached.' })
       return
     }
     await response.body?.cancel().catch(() => undefined)

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="screenshots/logo.svg" width="112" alt="PrintBench logo">
+  <img src="screenshots/logo.svg" width="112" alt="Layerlode logo">
 </p>
 
-<h1 align="center">PrintBench</h1>
+<h1 align="center">Layerlode</h1>
 
 <p align="center">
   Your 3D printing workspace.<br>
@@ -17,16 +17,16 @@
 </p>
 
 <p align="center">
-  <img src="screenshots/models.png" alt="The PrintBench model library" width="860">
+  <img src="screenshots/models.png" alt="The Layerlode model library" width="860">
 </p>
 
-Point PrintBench at a folder of print files and it turns them into a searchable, visual library: thumbnails, 3D previews, tags, creators, collections, print history and a print queue. Existing libraries are read-only by default. Managed libraries can opt into file changes.
+Point Layerlode at a folder of print files and it turns them into a searchable, visual library: thumbnails, 3D previews, tags, creators, collections, print history and a print queue. Existing libraries are read-only by default. Managed libraries can opt into file changes.
 
 Postgres is the **only** thing it needs. No Redis, no message broker, no Elasticsearch, and no native 3D toolchain to install.
 
 ## About this fork
 
-This is a fork of [PrintBench/printbench](https://github.com/PrintBench/printbench). On top of the original it adds:
+Layerlode started as a fork of [PrintBench](https://github.com/PrintBench/printbench) and has gone its own way since. On top of the original it adds:
 
 - **Single sign-on** with any OpenID Connect provider (Authentik, Keycloak, …), with accounts and roles from the provider's groups, and an SSO-only sign-in page.
 - **A print queue that follows the printers.** The worker watches Moonraker, OctoPrint, PrusaLink and KX-Bridge printers, moves requests along as their files start and finish, and can send and start a request on a free printer. The queue can be dragged into order and shows print-time estimates.
@@ -54,10 +54,10 @@ See the [release notes](docs/releases/v0.19.0.md) for the details and upgrade no
 - **Organise your way** with tags (and tag merge), creators, nested collections and a private Liked list.
 - **Know your filament stock.** Manage individual spools, weigh remaining filament, and track multi-spool print consumption and costs.
 - **Keep a print log.** Record printer, material, settings, rating and notes, and see a success rate per model.
-- **A print queue for the household.** Paste a list of things people asked for, one per line, and PrintBench links the ones it recognises.
+- **A print queue for the household.** Paste a list of things people asked for, one per line, and Layerlode links the ones it recognises.
 - **Hand files to your slicer.** Open in Bambu Studio, Creality Print, OrcaSlicer, PrusaSlicer, Cura or Lychee, and send sliced files to OctoPrint, Moonraker or PrusaLink printers.
 - **Import from model sites.** Paste a MakerWorld, Printables or Thingiverse link, or drop in a 3MF and let its embedded details fill in the blanks.
-- **Send a model from your browser.** The [PrintBench browser clipper](docs/model-imports.md#browser-clipper) imports the current model page into a library you choose.
+- **Send a model from your browser.** The [Layerlode browser clipper](docs/model-imports.md#browser-clipper) imports the current model page into a library you choose.
 - **Share one model by link**, or invite people as viewers, members or admins.
 - **Local disk, NAS or S3.** Existing libraries are mounted read-only. Uploads are resumable and ZIPs are extracted for you.
 - **Safe by design.** An unmounted NAS never looks like a mass deletion, and your metadata is written next to each model so the database can be rebuilt from disk.
@@ -87,22 +87,22 @@ With Docker and Compose installed, download [compose.yaml](https://github.com/ke
 docker compose up -d
 ```
 
-Open <http://localhost:8080>, create your admin account, then create a library for uploads and drop in your first model. Docker pulls the images and PrintBench generates and stores the credentials on first startup.
+Open <http://localhost:8080>, create your admin account, then create a library for uploads and drop in your first model. Docker pulls the images and Layerlode generates and stores the credentials on first startup.
 
 To index an existing folder, build from source, or host on a domain with Coolify, see the [deployment guide](docs/deployment.md).
 
 ## Documentation
 
-Everything else lives in the docs at **[docs.printbench.app](https://docs.printbench.app)**.
+The guides live in [docs/](docs/):
 
-|                                                                 |                                                                      |
-| --------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [Getting started](https://docs.printbench.app/getting-started/) | Install, first run and a tour of the app                             |
-| [User guide](https://docs.printbench.app/guide/)                | Search, models, uploads, imports, print history, slicers and sharing |
-| [Administration](https://docs.printbench.app/admin/)            | Libraries, users and roles, printers, library health                 |
-| [Deployment](https://docs.printbench.app/deploy/)               | Docker Compose, Coolify, NAS, S3, backups, upgrades, troubleshooting |
-| [How it works](https://docs.printbench.app/concepts/)           | Architecture, grouping, sidecars, search and the safety guards       |
-| [Reference](https://docs.printbench.app/reference/)             | Environment variables, roles, file formats, commands                 |
+|                                                |                                                                      |
+| ---------------------------------------------- | -------------------------------------------------------------------- |
+| [Deployment](docs/deployment.md)               | Docker Compose, Coolify, NAS, S3, backups, upgrades, troubleshooting |
+| [S3 storage](docs/s3-storage.md)               | Libraries and backups on S3 and S3-compatible storage                |
+| [Model imports](docs/model-imports.md)         | Importing from model sites, and the browser clipper                  |
+| [Model packages](docs/model-packages.md)       | Sidecar files and packages that keep their child models              |
+| [Slicing](docs/slicing.md)                     | Print-time slicing with an external slicer                           |
+| [Filament catalogue](docs/filament-catalog.md) | The bundled offline filament data                                    |
 
 ## Getting help
 
@@ -131,12 +131,13 @@ Security vulnerabilities go through [SECURITY.md](SECURITY.md), privately, rathe
 Source-available, not open source: [PolyForm Strict 1.0.0 with additional permissions](LICENSE),
 © 2026 Alexander Kehr.
 
-You can run PrintBench for noncommercial purposes, change it privately, and let your household,
+You can run Layerlode for noncommercial purposes, change it privately, and let your household,
 friends and family use your instance free of charge (splitting the running costs is fine).
 Selling the odd print as a hobby is fine too. Noncommercial organisations such as schools,
 charities and makerspaces may use it as well. You can't distribute it or publish a fork of it,
 and you can't use it to run a business. You're welcome to send changes back.
 
-PrintBench began as a project of Owl Media and its contributors under the MIT License; that
-notice is kept in [LICENSES/MIT.txt](LICENSES/MIT.txt). Their code stays under MIT, and so do this
-fork's versions published before 17 December 2026, up to and including v0.19.0.
+Layerlode began as a fork of PrintBench, a project of Owl Media and its contributors under the
+MIT License; that notice is kept in [LICENSES/MIT.txt](LICENSES/MIT.txt). Their code stays under
+MIT, and so do this fork's versions published before 17 December 2026, up to and including
+v0.19.0.

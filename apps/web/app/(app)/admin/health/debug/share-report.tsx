@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox'
 import { CopyButton } from '@/components/ui/copy-button'
 
-const ISSUES_URL = 'https://github.com/PrintBench/printbench/issues/new'
+const ISSUES_URL = 'https://gitlab.alexware.systems/alexwaresystems/printbench/-/issues/new'
 
 function save(filename: string, type: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -77,14 +77,14 @@ export function ShareReport({
           <CopyButton value={text} label="Copy for GitHub" variant="primary" size="md" />
           <Button
             variant="secondary"
-            onClick={() => save(`printbench-debug-${stamp}.md`, 'text/markdown', text)}
+            onClick={() => save(`layerlode-debug-${stamp}.md`, 'text/markdown', text)}
           >
             <Download />
             Markdown
           </Button>
           <Button
             variant="secondary"
-            onClick={() => save(`printbench-debug-${stamp}.json`, 'application/json', json)}
+            onClick={() => save(`layerlode-debug-${stamp}.json`, 'application/json', json)}
           >
             <Download />
             JSON

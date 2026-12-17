@@ -11,7 +11,7 @@ try {
   const { values } = parseArgs({ options: { email: { type: 'string' } } })
   if (!values.email) throw new Error('Usage: npm run auth:reset -- --email your@email.example')
   const baseURL = process.env.BETTER_AUTH_URL?.trim() || process.env.APP_URL?.trim()
-  if (!baseURL) throw new Error('Set APP_URL to your PrintBench address.')
+  if (!baseURL) throw new Error('Set APP_URL to your Layerlode address.')
   const url = new URL('/reset-password', baseURL)
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
     throw new Error('APP_URL must be a valid HTTP or HTTPS address.')

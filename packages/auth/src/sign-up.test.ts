@@ -4,7 +4,7 @@ import { like, sql } from 'drizzle-orm'
 import { createDb, schema } from '@pb/db'
 
 /**
- * PrintBench is invite-only. better-auth's own sign-up endpoint is reachable
+ * Layerlode is invite-only. better-auth's own sign-up endpoint is reachable
  * by anyone at /api/auth/sign-up/email, so these prove that a request over
  * HTTP is refused while the server-side call setup and invitations rely on
  * still creates the account.

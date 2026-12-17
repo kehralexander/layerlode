@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { SearchX } from 'lucide-react'
-import { PrintBenchLogo } from '@/components/brand/logo'
+import { LayerlodeLogo } from '@/components/brand/logo'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 
@@ -13,7 +13,7 @@ export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-5 py-10">
       <Link href="/" className="self-center">
-        <PrintBenchLogo className="text-xl" />
+        <LayerlodeLogo className="text-xl" />
       </Link>
       <EmptyState
         icon={<SearchX />}
@@ -21,7 +21,7 @@ export default function NotFound() {
         description="This link is wrong, has expired or was switched off by whoever shared it."
         action={
           <Button asChild variant="secondary">
-            <Link href="/">Go to PrintBench</Link>
+            <Link href="/">Go to Layerlode</Link>
           </Button>
         }
       />

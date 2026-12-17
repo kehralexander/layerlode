@@ -264,7 +264,7 @@ bucket through the application, which on a metered provider means egress:
 Scheduled backups ([deployment](deployment.md#scheduled-backups-to-s3)) write to
 a connection you already have, under a prefix no library uses, each instance in
 a folder of its own beneath it. Saving the
-schedule writes and deletes a small `.printbench-write-check` object there, so
+schedule writes and deletes a small `.layerlode-write-check` object there, so
 a key that cannot write fails now rather than at 02:30. Restoring from the list
 reads the backup back. A key scoped to the backup prefix needs:
 
@@ -276,12 +276,12 @@ reads the backup back. A key scoped to the backup prefix needs:
       "Effect": "Allow",
       "Action": ["s3:ListBucket"],
       "Resource": "arn:aws:s3:::my-print-library",
-      "Condition": { "StringLike": { "s3:prefix": ["printbench-backups/*"] } }
+      "Condition": { "StringLike": { "s3:prefix": ["layerlode-backups/*"] } }
     },
     {
       "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"],
-      "Resource": "arn:aws:s3:::my-print-library/printbench-backups/*"
+      "Resource": "arn:aws:s3:::my-print-library/layerlode-backups/*"
     }
   ]
 }

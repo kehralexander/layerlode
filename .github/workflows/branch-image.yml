@@ -65,7 +65,7 @@ jobs:
           cache-to: type=gha,mode=max
           tags: ${{ steps.meta.outputs.tags }}
           labels: |
-            org.opencontainers.image.title=PrintBench
+            org.opencontainers.image.title=Layerlode
             org.opencontainers.image.version=branch-${{ github.ref_name }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}

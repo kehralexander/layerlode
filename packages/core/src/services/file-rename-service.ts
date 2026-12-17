@@ -6,7 +6,7 @@ import {
   basename,
   dirname,
   isIgnoredName,
-  isPrintBenchMetadataFilename,
+  isMetadataSidecarFilename,
   joinPath,
 } from '../library/paths'
 import { refreshModelSearchVectors } from '../search/refresh'
@@ -46,7 +46,7 @@ export function fileNameProblem(current: string, next: string): string | null {
   if (next === '.' || next === '..') return 'That is not a usable file name.'
   if (Buffer.byteLength(next) > MAX_NAME_BYTES) return 'That file name is too long.'
   // Names the scan skips would make the file disappear from its model.
-  if (isPrintBenchMetadataFilename(next) || isIgnoredName(next)) {
+  if (isMetadataSidecarFilename(next) || isIgnoredName(next)) {
     return 'Files with that name are ignored by library scans.'
   }
   if (extensionOf(next) !== extensionOf(current)) {

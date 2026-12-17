@@ -36,7 +36,7 @@ export async function GET(request: Request): Promise<Response> {
   return new Response(auditEventsToCsv(events), {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="printbench-audit-${fileStamp()}.csv"`,
+      'content-disposition': `attachment; filename="layerlode-audit-${fileStamp()}.csv"`,
       'cache-control': 'no-store',
     },
   })

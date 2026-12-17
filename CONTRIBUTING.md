@@ -1,4 +1,4 @@
-# Contributing to PrintBench
+# Contributing to Layerlode
 
 Thanks for taking an interest. This file covers the things that are specific to
 this repository — the general advice about being nice and writing clear commit
@@ -198,7 +198,7 @@ up in `apps/web`, the worker cannot enforce it.
 
 ## Licensing of contributions
 
-PrintBench is source-available under the terms in [LICENSE](LICENSE). By sending a change (a merge
+Layerlode is source-available under the terms in [LICENSE](LICENSE). By sending a change (a merge
 request or a patch) you grant the licensor the licence set out in section 2.4 of LICENSE: a
 non-exclusive, irrevocable licence to use, change, distribute and relicense your change under any
 terms, plus a matching patent licence, and you confirm you have the right to do so. Your

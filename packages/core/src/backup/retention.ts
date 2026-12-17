@@ -17,22 +17,34 @@ import { normalizeS3Prefix } from '../services/s3-connection-service'
 export const BACKUP_KEEP_MIN = 1
 export const BACKUP_KEEP_MAX = 365
 export const BACKUP_KEEP_DEFAULT = 14
-export const BACKUP_PREFIX_DEFAULT = 'printbench-backups'
+export const BACKUP_PREFIX_DEFAULT = 'layerlode-backups'
 
-const NAME = /^printbench-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z)\.encrypted\.pbbackup$/
+/*
+ * Ours, and the same name from before the rename to Layerlode. Both count, so a
+ * restore can still find an old backup and retention still ages old ones out
+ * instead of keeping them forever beside the new ones.
+ */
+const NAME =
+  /^(?:layerlode-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z)\.encrypted\.llbackup|printbench-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z)\.encrypted\.pbbackup)$/
 
-/** printbench-2026-11-28T03-30-00Z.encrypted.pbbackup. Sorts by time as text. */
+/** layerlode-2026-11-28T03-30-00Z.encrypted.llbackup. */
 export function backupObjectName(at: Date): string {
   const stamp = at
     .toISOString()
     .replace(/\.\d+Z$/, 'Z')
     .replace(/:/g, '-')
-  return `printbench-${stamp}.encrypted.pbbackup`
+  return `layerlode-${stamp}.encrypted.llbackup`
 }
 
-/** True for a name backupObjectName could have produced. */
+/** True for a name backupObjectName could have produced, before or after the rename. */
 export function isBackupObjectName(name: string): boolean {
   return NAME.test(name)
+}
+
+/** The time stamp in a backup's name. Sorts by time as text, whichever prefix it has. */
+function backupStamp(name: string): string {
+  const match = NAME.exec(name)
+  return match?.[1] ?? match?.[2] ?? ''
 }
 
 const INSTANCE_FOLDER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -66,7 +78,10 @@ export function parseBackupPath(path: string): { instanceId: string; name: strin
  * copies.
  */
 export function backupsToPrune(names: string[], keep: number, justWritten: string): string[] {
-  const ours = [...new Set(names.filter(isBackupObjectName))].sort().reverse()
+  // By stamp, not by name: an old printbench- name sorts after every layerlode- one.
+  const ours = [...new Set(names.filter(isBackupObjectName))].sort((a, b) =>
+    backupStamp(b).localeCompare(backupStamp(a)),
+  )
   if (!ours.includes(justWritten)) return []
   const kept = Math.max(BACKUP_KEEP_MIN, Math.floor(keep))
   return ours.slice(kept).filter((name) => name !== justWritten)

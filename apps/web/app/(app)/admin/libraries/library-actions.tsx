@@ -166,9 +166,9 @@ export function LibraryActions({
       {confirmingRestore ? (
         <div className="flex flex-col items-end gap-2 rounded-[var(--radius-control)] border border-[var(--color-danger)] bg-[var(--color-danger-soft)] p-3">
           <p className="max-w-sm text-right text-xs text-[var(--color-ink)]">
-            Restore metadata from sidecar files? Existing PrintBench metadata for models and
-            packages with .printbench.json or .printbench-package.json files will be replaced by
-            metadata explicitly stored in those files. Models without a sidecar will not be changed.
+            Restore metadata from sidecar files? Existing Layerlode metadata for models and packages
+            with .layerlode.json or .layerlode-package.json files will be replaced by metadata
+            explicitly stored in those files. Models without a sidecar will not be changed.
           </p>
           <div className="flex gap-2">
             <Button

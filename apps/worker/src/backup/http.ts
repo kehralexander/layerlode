@@ -227,7 +227,7 @@ export function createBackupHandler(options: BackupHttpOptions) {
 
     response.writeHead(200, {
       'content-type': 'application/zip',
-      'content-disposition': `attachment; filename="printbench-backup-${fileStamp()}.${BACKUP_EXTENSION}"`,
+      'content-disposition': `attachment; filename="layerlode-backup-${fileStamp()}.${BACKUP_EXTENSION}"`,
       'cache-control': 'no-store',
     })
 
@@ -396,7 +396,7 @@ export function createBackupHandler(options: BackupHttpOptions) {
       return json(response, 400, { error: 'Malformed request.' })
     }
     const wanted = typeof body.path === 'string' ? parseBackupPath(body.path) : null
-    if (!wanted) return json(response, 400, { error: 'That is not a backup PrintBench wrote.' })
+    if (!wanted) return json(response, 400, { error: 'That is not a backup Layerlode wrote.' })
     const name = `${wanted.instanceId}/${wanted.name}`
 
     /*
@@ -679,7 +679,7 @@ function ticketFrom(request: IncomingMessage): URLSearchParams {
 function describeFailure(error: unknown, restored: boolean): string {
   if (error instanceof BackupError) return error.message
   if (restored) {
-    return 'The backup was restored, but PrintBench could not finish tidying up afterwards. Restart it to be safe.'
+    return 'The backup was restored, but Layerlode could not finish tidying up afterwards. Restart it to be safe.'
   }
   // 55P03: lock_not_available. Something held a table for the whole timeout.
   if ((error as { code?: string }).code === '55P03') {

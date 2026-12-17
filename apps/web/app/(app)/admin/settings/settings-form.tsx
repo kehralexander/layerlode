@@ -128,7 +128,7 @@ export function SettingsForm({
 
           <Toggle
             label="Write metadata back to disk"
-            hint="Keeps a .printbench.json beside each model in writable libraries, so tags, creator and licence survive losing the database. Never touches your model files."
+            hint="Keeps a .layerlode.json beside each model in writable libraries, so tags, creator and licence survive losing the database. Never touches your model files."
             checked={values.writeSidecars}
             onChange={(value) => set('writeSidecars', value)}
           />

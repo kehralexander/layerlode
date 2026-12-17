@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest something PrintBench should do.
+description: Suggest something Layerlode should do.
 labels: [enhancement]
 body:
   - type: textarea

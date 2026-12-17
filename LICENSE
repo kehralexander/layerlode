@@ -1,8 +1,8 @@
-# PrintBench licence
+# Layerlode licence
 
 Copyright (c) 2026 Alexander Kehr
 
-PrintBench is source-available, not open source. You may run it and change it for noncommercial
+Layerlode is source-available, not open source. You may run it and change it for noncommercial
 purposes, and let your household and people you know personally use your instance free of charge.
 You may not distribute it, or your changes to it, to anyone else.
 
@@ -59,8 +59,8 @@ component within the software, and reverse engineer the software to debug such c
 
 ## 4. Code under the MIT License
 
-PrintBench began as a project of Owl Media and its contributors under the MIT License, and parts
-of this software are derived from that code. Its copyright and permission notice is in
+Layerlode began as a fork of PrintBench, a project of Owl Media and its contributors under the
+MIT License, and parts of this software are derived from that code. Its copyright and permission notice is in
 [LICENSES/MIT.txt](LICENSES/MIT.txt) and must be kept with any copy of the software.
 
 Code by Owl Media and other upstream contributors remains under the MIT License wherever it

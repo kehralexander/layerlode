@@ -164,7 +164,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 }
 
 function actorName(event: AuditEvent): string {
-  if (event.actorType === 'system') return 'PrintBench'
+  if (event.actorType === 'system') return 'Layerlode'
   if (event.actorType === 'anonymous') return event.actorName ?? 'Someone not signed in'
   return event.actorName ?? 'A deleted user'
 }

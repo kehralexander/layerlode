@@ -29,7 +29,7 @@ describe('direct Bambu authentication', () => {
       account: 'person@example.test',
       password: ' pass word ',
     })
-    expect(options.headers?.['User-Agent']).toContain('PrintBench')
+    expect(options.headers?.['User-Agent']).toContain('Layerlode')
     expect(options.headers?.['User-Agent']).not.toContain('Studio')
     expect(options).toMatchObject({ method: 'POST', maxBytes: 65536, timeoutMs: 15000 })
   })

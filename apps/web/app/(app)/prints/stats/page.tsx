@@ -50,7 +50,7 @@ export default async function SuccessRatesPage({
       <Breadcrumbs items={[{ label: 'Print history', href: '/prints' }]} />
       <PageHeader
         title="Success rates"
-        description="Finished prints only. Where a failed print stopped comes from the printer, for prints PrintBench followed."
+        description="Finished prints only. Where a failed print stopped comes from the printer, for prints Layerlode followed."
       />
 
       {stats.byModel.length === 0 ? (

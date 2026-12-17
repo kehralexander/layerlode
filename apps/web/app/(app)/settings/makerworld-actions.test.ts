@@ -125,7 +125,7 @@ describe('direct MakerWorld connection actions', () => {
     ])
       expect(mock).not.toHaveBeenCalled()
   })
-  it('scopes login and verification to the signed-in PrintBench user and returns no tokens', async () => {
+  it('scopes login and verification to the signed-in Layerlode user and returns no tokens', async () => {
     const status = { state: 'verification', method: 'email', challengeId: 'opaque-id' }
     mocks.startSignIn.mockResolvedValue(status)
     expect(

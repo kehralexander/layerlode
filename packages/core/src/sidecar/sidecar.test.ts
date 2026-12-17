@@ -179,7 +179,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
     expect(result.ok).toBe(true)
     expect(result.sidecarWritten).toBe(true)
 
-    const written = await readFile(path.join(root, 'Red Dragon', '.printbench.json'), 'utf8')
+    const written = await readFile(path.join(root, 'Red Dragon', '.layerlode.json'), 'utf8')
     const { data } = parseSidecar(written)
     expect(data).toMatchObject({
       name: 'Red Dragon Miniature',
@@ -263,7 +263,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
       },
     ])
 
-    const written = await readFile(path.join(root, 'Red Dragon', '.printbench.json'), 'utf8')
+    const written = await readFile(path.join(root, 'Red Dragon', '.layerlode.json'), 'utf8')
     const { data } = parseSidecar(written)
 
     expect(data?.links).toEqual([
@@ -386,7 +386,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
     expect(result.ok).toBe(true)
     expect(result.sidecarWritten).toBe(false)
     await expect(
-      readFile(path.join(root, 'Red Dragon', '.printbench.json'), 'utf8'),
+      readFile(path.join(root, 'Red Dragon', '.layerlode.json'), 'utf8'),
     ).rejects.toThrow()
   })
 
@@ -410,7 +410,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
 
     expect(result.ok).toBe(true)
     expect(result.sidecarWritten).toBe(false)
-    await expect(readFile(path.join(root, 'Set', '.printbench.json'), 'utf8')).rejects.toThrow()
+    await expect(readFile(path.join(root, 'Set', '.layerlode.json'), 'utf8')).rejects.toThrow()
 
     // The edit itself still happened; only the copy on disk was withheld.
     const tags = await db.execute<{ name: string }>(sql`
@@ -457,7 +457,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
       SELECT f.filename FROM model_files f JOIN models m ON m.id = f.model_id
       WHERE m.library_id = ${LIBRARY_ID}
     `)
-    expect(files.rows.map((r) => r.filename)).not.toContain('.printbench.json')
+    expect(files.rows.map((r) => r.filename)).not.toContain('.layerlode.json')
   })
 
   /*
@@ -521,6 +521,43 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
   })
 
   /*
+   * Sidecars written before the rename to Layerlode keep their old name in any
+   * library mounted read-only. Losing the database must not lose what they hold.
+   */
+  it('restores metadata from a sidecar written before the rename', async () => {
+    await writeFile(
+      path.join(root, 'Red Dragon', '.printbench.json'),
+      JSON.stringify({ version: 1, generator: 'printbench', name: 'Old Dragon', tags: ['legacy'] }),
+    )
+
+    const outcome = await scan()
+    expect(outcome.status).toBe('succeeded')
+    expect(outcome.sidecarsRestored).toBeGreaterThan(0)
+
+    const restored = await db.execute<{ name: string; tags: string[] }>(sql`
+      SELECT m.name,
+             (SELECT array_agg(t.name) FROM model_tags mt
+                JOIN tags t ON t.id = mt.tag_id WHERE mt.model_id = m.id) AS tags
+      FROM models m WHERE m.library_id = ${LIBRARY_ID} AND m.path = 'Red Dragon'
+    `)
+    expect(restored.rows[0]).toEqual({ name: 'Old Dragon', tags: ['legacy'] })
+  })
+
+  it('replaces a sidecar from before the rename when it next writes one', async () => {
+    const legacy = path.join(root, 'Red Dragon', '.printbench.json')
+    await writeFile(legacy, JSON.stringify({ version: 1, name: 'Old Dragon' }))
+    await scan()
+
+    const result = await updateModel(db, await modelId('Red Dragon'), { name: 'New Dragon' })
+    expect(result.sidecarWritten).toBe(true)
+
+    const written = await readFile(path.join(root, 'Red Dragon', '.layerlode.json'), 'utf8')
+    expect(parseSidecar(written).data).toMatchObject({ name: 'New Dragon' })
+    // Left behind, the old file would be a stale second copy of the metadata.
+    await expect(readFile(legacy, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  /*
    * A sidecar restores a NEW model only. Applying it on every scan would let a
    * stale file on disk overwrite an edit made in the app.
    */
@@ -558,7 +595,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
     // Deliberately make the sidecar authoritative. Explicit nulls and an empty
     // tag list mean those existing values should be cleared.
     await writeFile(
-      path.join(root, 'Red Dragon', '.printbench.json'),
+      path.join(root, 'Red Dragon', '.layerlode.json'),
       JSON.stringify({
         version: 1,
         name: 'Sidecar Name',
@@ -626,7 +663,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
 
     // Only name is present. The other database metadata must survive.
     await writeFile(
-      path.join(root, 'Red Dragon', '.printbench.json'),
+      path.join(root, 'Red Dragon', '.layerlode.json'),
       JSON.stringify({
         version: 1,
         name: 'Sidecar Name',
@@ -679,7 +716,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
     `)
 
     await writeFile(
-      path.join(root, 'Red Dragon', '.printbench.json'),
+      path.join(root, 'Red Dragon', '.layerlode.json'),
       JSON.stringify({
         version: 1,
         links: [
@@ -736,7 +773,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
     `)
 
     await writeFile(
-      path.join(root, 'Red Dragon', '.printbench.json'),
+      path.join(root, 'Red Dragon', '.layerlode.json'),
       JSON.stringify({
         version: 1,
         links: [],
@@ -764,7 +801,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
     `)
 
     await writeFile(
-      path.join(root, 'Red Dragon', '.printbench.json'),
+      path.join(root, 'Red Dragon', '.layerlode.json'),
       JSON.stringify({
         version: 1,
         name: 'Sidecar Name',
@@ -793,7 +830,7 @@ describe('sidecar round trip', { tags: ['integration'] }, () => {
   })
 
   it('ignores a corrupt sidecar rather than failing the scan', async () => {
-    await writeFile(path.join(root, 'Blue Dragon', '.printbench.json'), '{ this is not json')
+    await writeFile(path.join(root, 'Blue Dragon', '.layerlode.json'), '{ this is not json')
 
     const outcome = await scan()
 

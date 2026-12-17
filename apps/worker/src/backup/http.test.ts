@@ -117,7 +117,7 @@ describe('restore staging', { tags: ['integration'] }, () => {
     const unlocked = await post('unlock', JSON.stringify({ id, passphrase: PASSPHRASE }))
     expect(unlocked.status).toBe(200)
     // Decrypted and waiting for confirmation: the plaintext is on disk now.
-    expect(await staged()).toEqual([`upload-${id}.envelope`, `upload-${id}.pbbackup`])
+    expect(await staged()).toEqual([`upload-${id}.envelope`, `upload-${id}.llbackup`])
 
     const discarded = await post('discard', JSON.stringify({ id }))
     expect(discarded.status).toBe(200)

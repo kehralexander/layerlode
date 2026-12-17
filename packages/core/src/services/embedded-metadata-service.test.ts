@@ -98,7 +98,7 @@ describe('embedded metadata persistence', { tags: ['integration'] }, () => {
       sql`SELECT search_vector @@ websearch_to_tsquery('pb_search','miniature bread designer') AS found FROM models WHERE id=${model.id}`,
     )
     expect(search.rows[0]?.found).toBe(true)
-    const sidecar = JSON.parse(await readFile(path.join(root, '104', '.printbench.json'), 'utf8'))
+    const sidecar = JSON.parse(await readFile(path.join(root, '104', '.layerlode.json'), 'utf8'))
     expect(sidecar).toMatchObject({
       name: metadata.title,
       creator: metadata.designer,
@@ -124,7 +124,7 @@ describe('embedded metadata persistence', { tags: ['integration'] }, () => {
       .where(eq(schema.modelLinks.modelId, model.id))
     expect(links).toHaveLength(1)
     expect(links[0]?.url).toBe(source.sourceUrl)
-    const sidecar = JSON.parse(await readFile(path.join(root, '104', '.printbench.json'), 'utf8'))
+    const sidecar = JSON.parse(await readFile(path.join(root, '104', '.layerlode.json'), 'utf8'))
     expect(sidecar.tags).toEqual(expect.arrayContaining(['bread', 'miniatures']))
     expect(sidecar.links).toEqual(
       expect.arrayContaining([expect.objectContaining({ url: source.sourceUrl })]),
@@ -146,7 +146,7 @@ describe('embedded metadata persistence', { tags: ['integration'] }, () => {
       .update(schema.models)
       .set({ embeddedMetadataState: 'pending' })
       .where(eq(schema.models.id, model.id))
-    await rm(path.join(root, '104', '.printbench.json'))
+    await rm(path.join(root, '104', '.layerlode.json'))
     await applyEmbeddedModelMetadata(db, model.id, files[0]!.id, metadata, {
       sourceUrl: 'https://makerworld.com/en/models/123',
       tags: ['remote-tag'],
@@ -180,7 +180,7 @@ describe('embedded metadata persistence', { tags: ['integration'] }, () => {
 
   it('preserves sidecar decisions including intentionally empty fields', async () => {
     await writeFile(
-      path.join(root, '104', '.printbench.json'),
+      path.join(root, '104', '.layerlode.json'),
       JSON.stringify({
         version: 1,
         name: 'Curated collection title',
@@ -205,11 +205,11 @@ describe('embedded metadata persistence', { tags: ['integration'] }, () => {
   it('respects a sidecar added after scanning but before the metadata job', async () => {
     const { model, files } = await scanned()
     const text = JSON.stringify({ version: 1, name: 'On-disk owner title', notes: '' })
-    await writeFile(path.join(root, '104', '.printbench.json'), text)
+    await writeFile(path.join(root, '104', '.layerlode.json'), text)
     expect((await applyEmbeddedModelMetadata(db, model.id, files[0]!.id, metadata)).applied).toBe(
       false,
     )
-    expect(await readFile(path.join(root, '104', '.printbench.json'), 'utf8')).toBe(text)
+    expect(await readFile(path.join(root, '104', '.layerlode.json'), 'utf8')).toBe(text)
     expect((await stored(model.id)).embeddedMetadataState).toBe('done')
   })
 
@@ -244,7 +244,7 @@ describe('embedded metadata persistence', { tags: ['integration'] }, () => {
       applyEmbeddedModelMetadata(db, model.id, files[0]!.id, metadata),
     ])
     expect(results.filter((r) => r.applied)).toHaveLength(1)
-    await rm(path.join(root, '104', '.printbench.json'))
+    await rm(path.join(root, '104', '.layerlode.json'))
     await db
       .update(schema.models)
       .set({ embeddedMetadataState: 'pending', notes: null, license: null, creatorId: null })

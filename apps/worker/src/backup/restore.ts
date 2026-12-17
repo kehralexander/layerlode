@@ -41,7 +41,7 @@ import { SECRET_COLUMNS, listForeignKeys, listTables, quoteIdent } from './table
  * that commits is the schema brought forward to this build's.
  *
  * Rebuilding at the backup's own schema version is what lets an older backup
- * restore into a newer PrintBench: the rows go into the tables they came from,
+ * restore into a newer Layerlode: the rows go into the tables they came from,
  * and the ordinary migrations do the rest.
  */
 
@@ -88,7 +88,7 @@ export async function openBackup(
       zip.readEntry()
     })
   } catch {
-    throw new BackupError('That file is not a PrintBench backup, or it is damaged.')
+    throw new BackupError('That file is not a Layerlode backup, or it is damaged.')
   }
 
   const stream = (name: string): Promise<Readable> => {
@@ -100,7 +100,7 @@ export async function openBackup(
   try {
     const manifestEntry = entries.get(MANIFEST_ENTRY)
     if (!manifestEntry || manifestEntry.uncompressedSize > MANIFEST_MAX_BYTES) {
-      throw new BackupError('That file is not a PrintBench backup.')
+      throw new BackupError('That file is not a Layerlode backup.')
     }
 
     let manifest: BackupManifest
@@ -112,14 +112,14 @@ export async function openBackup(
 
     if (manifest.formatVersion !== BACKUP_FORMAT_VERSION) {
       throw new BackupError(
-        `That backup is format version ${manifest.formatVersion}; this version of PrintBench reads version ${BACKUP_FORMAT_VERSION}.`,
+        `That backup is format version ${manifest.formatVersion}; this version of Layerlode reads version ${BACKUP_FORMAT_VERSION}.`,
       )
     }
 
     const newest = steps.at(-1)
     if (newest && manifest.migration.when > newest.when) {
       throw new BackupError(
-        `That backup was made by a newer PrintBench (${manifest.appVersion ?? 'unknown version'}). Upgrade this instance first, then restore.`,
+        `That backup was made by a newer Layerlode (${manifest.appVersion ?? 'unknown version'}). Upgrade this instance first, then restore.`,
       )
     }
     if (steps[manifest.migration.index]?.when !== manifest.migration.when) {
@@ -366,7 +366,7 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
       console.error('[backup] restored, but migrating forward failed:', error)
       // Past the commit, so "nothing was changed" would be a lie.
       throw new BackupError(
-        'The backup was restored, but upgrading its data to this version failed. Restart PrintBench to try the upgrade again.',
+        'The backup was restored, but upgrading its data to this version failed. Restart Layerlode to try the upgrade again.',
       )
     }
 

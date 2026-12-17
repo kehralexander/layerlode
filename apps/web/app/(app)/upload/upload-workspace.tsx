@@ -22,7 +22,7 @@ export function UploadWorkspace({ targets }: { targets: UploadTarget[] }) {
       <EmptyState
         icon={<LibraryBig />}
         title="Add a library to get started"
-        description="Uploads and imports need a managed library where PrintBench can save your models."
+        description="Uploads and imports need a managed library where Layerlode can save your models."
         action={
           <Button asChild variant="secondary">
             <Link href="/admin/libraries/new">Create a managed library</Link>

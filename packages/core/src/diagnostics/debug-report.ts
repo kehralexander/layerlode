@@ -508,7 +508,7 @@ export function debugReportToMarkdown(
   const add = (...lines: string[]) => out.push(...lines)
 
   add(
-    '### PrintBench debug report',
+    '### Layerlode debug report',
     '',
     `- **Version:** ${report.app.version}${report.app.commit ? ` (${report.app.commit.slice(0, 12)})` : ''}`,
     `- **Generated:** ${report.generatedAt}`,

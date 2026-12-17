@@ -7,7 +7,7 @@ source-file creation/modification dates, and an embedded thumbnail. The worker
 reads standard 3MF metadata and Bambu Studio's designer fields from the package's
 main model part. It uses OPC thumbnail relationships, with common slicer thumbnail
 paths as a fallback. Source-file dates are shown in notes; they are not the date
-of upload to PrintBench or proof of publication on a website.
+of upload to Layerlode or proof of publication on a website.
 
 Metadata fills empty fields once. A scanner-generated model name may become the
 embedded title; an explicitly edited model name keeps its name. Existing database
@@ -51,15 +51,15 @@ support China-region accounts. Google/Apple-only accounts may need the fallback.
 
 Passwords and verification codes are used only for the request to Bambu and are
 never stored. Pending verification details are encrypted, scoped to the signed-in
-PrintBench user, and expire after ten minutes. Successful tokens use the existing
+Layerlode user, and expire after ten minutes. Successful tokens use the existing
 encrypted per-user credential storage. **Check connection** asks Bambu whether
 a stored token is accepted; outages and access challenges do not remove it or
 claim it has expired. Only a successful check shows **Connected**.
 
 The sign-in transport uses an exact endpoint allowlist, public DNS pinning, TLS,
-bounded responses and timeouts, and no redirects. Requests identify PrintBench;
+bounded responses and timeouts, and no redirects. Requests identify Layerlode;
 they do not impersonate Bambu Studio. Sign-in and verification share an eight
-attempts per five minutes limit per PrintBench user, stored in Postgres so it
+attempts per five minutes limit per Layerlode user, stored in Postgres so it
 applies across web processes. A remote block pauses sign-in for five minutes.
 There is no CAPTCHA bypass or automatic retry. The endpoints are undocumented
 and may change without notice. Direct sign-in has been checked with a real
@@ -77,16 +77,16 @@ to users who can upload. On **Upload**, choose **Save to library** and either
 select local files/folders or paste a MakerWorld model-page URL into the same card.
 A `#profileId-...` fragment selects that published print profile. Without a
 fragment, the first published profile is imported. If Bambu Cloud returns an empty file
-link, PrintBench checks the MakerWorld download endpoint for the same profile.
+link, Layerlode checks the MakerWorld download endpoint for the same profile.
 
 The worker fetches the model's title, creator, description, tags, license, source
 link, artwork, and selected 3MF. Downloaded files go into a dedicated model folder
 and are indexed through the normal scanner. Source links and metadata are written
-to PrintBench sidecars when the library allows sidecar writes. Repeating the same
+to Layerlode sidecars when the library allows sidecar writes. Repeating the same
 link in the same library follows the existing import; failed imports can be
 retried. Files in an existing model are never overwritten by an import.
 
-Sessions are per user, encrypted with PrintBench's existing secret-box mechanism,
+Sessions are per user, encrypted with Layerlode's existing secret-box mechanism,
 and never returned to the browser after saving. Queue payloads contain only an
 import ID. Removing the cookie or changing permissions takes effect before a
 queued import starts. Session expiry, access refusals, rate limits, unsupported
@@ -108,7 +108,7 @@ resolution up to 2048 pixels without enlarging smaller images.
 
 On **Upload**, paste a MakerWorld, Printables, or Thingiverse model-page URL into
 the model-link field. **Save to library** is shared by local uploads and link
-imports and cannot be changed while either is running. PrintBench detects the
+imports and cannot be changed while either is running. Layerlode detects the
 provider from the URL and shows only that provider's connection help and settings
 link; credentials are entered only in settings.
 
@@ -116,11 +116,11 @@ Public free Printables models do not require a saved cookie or API token.
 Paid or private content is not supported by this importer.
 
 For Thingiverse, open **Account settings → Thingiverse** and save your own App
-Token/access token. PrintBench does not use the Client ID or Client Secret and
+Token/access token. Layerlode does not use the Client ID or Client Secret and
 does not perform an OAuth browser login or callback. [Thingiverse's developer documentation](https://www.thingiverse.com/developers)
 explains creating an app and obtaining API access. The token field is masked;
 after saving, only its saved status is displayed. **Remove API token** removes
-the connection for your own PrintBench account.
+the connection for your own Layerlode account.
 
 Then paste a `https://www.thingiverse.com/thing:…` model URL on **Upload**.
 Printables model URLs use `https://www.printables.com/model/…`. The form follows
@@ -141,44 +141,44 @@ a model-page link. This importer does not guess a source or search by filename.
 
 ## Browser clipper
 
-The [PrintBench GitHub releases](https://github.com/PrintBench/printbench/releases)
-include the clipper for desktop Chrome, Edge, and Firefox. Update your PrintBench
+The [Layerlode GitHub releases](https://github.com/kehralexander/printbench/releases)
+include the clipper for desktop Chrome, Edge, and Firefox. Update your Layerlode
 installation to the corresponding release before connecting the extension.
 
-- **Chrome or Edge:** Extract `printbench-clipper-chrome-edge.zip`. Open
+- **Chrome or Edge:** Extract `layerlode-clipper-chrome-edge.zip`. Open
   `chrome://extensions` or `edge://extensions`, enable **Developer mode**, then
   choose **Load unpacked** and select the extracted folder containing
   `manifest.json`. To upgrade, replace the files in that same folder and use
   **Reload** on the extension card.
 - **Firefox 140 or newer:** Download the signed
-  `printbench-clipper-firefox.xpi`. In `about:addons`, open the gear menu and
+  `layerlode-clipper-firefox.xpi`. In `about:addons`, open the gear menu and
   choose **Install Add-on From File**. Use the same steps with the new XPI to
   upgrade.
 
-In PrintBench, open **Account settings → Browser clipper** and generate a token
+In Layerlode, open **Account settings → Browser clipper** and generate a token
 named for your browser profile. Open the extension’s **Settings**, enter the
 installation address (for example, `http://localhost:8080`) and paste the token.
 Approve browser access to that host. Use HTTPS for remote installations. Plain
 HTTP is supported on `localhost`, `127.0.0.1`, and `[::1]`.
 
 On a supported model page, open the toolbar popup, choose the destination library,
-and select **Send to PrintBench**. Reopen the popup for progress or **Open model**.
+and select **Send to Layerlode**. Reopen the popup for progress or **Open model**.
 MakerWorld and Thingiverse use the provider connections already saved in
-PrintBench. If a library is missing, ask an administrator whether writes, storage,
+Layerlode. If a library is missing, ask an administrator whether writes, storage,
 and scanning are configured for it.
 
 ### Clipper privacy and connection tokens
 
 The extension reads the active tab’s URL when you open the toolbar popup. It
-sends the canonical model URL and selected library to your configured PrintBench
-server when you choose **Send to PrintBench**. It sends the connection token to
+sends the canonical model URL and selected library to your configured Layerlode
+server when you choose **Send to Layerlode**. It sends the connection token to
 that same server for authentication and stores the token locally in the browser
 profile. It does not collect telemetry, read provider cookies, or send data to a
-PrintBench-operated service.
+Layerlode-operated service.
 
 Tokens expire after 90 days. Generate a new token and reconnect when needed.
-**Disconnect** removes the connection from this browser. **Revoke** in PrintBench
-Account settings invalidates the token immediately across browsers. PrintBench
+**Disconnect** removes the connection from this browser. **Revoke** in Layerlode
+Account settings invalidates the token immediately across browsers. Layerlode
 portable backups exclude clipper tokens, so reconnect after restoring one.
 
 ## Verification

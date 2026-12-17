@@ -19,7 +19,7 @@ export interface FilamentOption {
   colorHex: string | null
   /** Set when the option is a Spoolman spool rather than a filament type. */
   spoolmanSpoolId?: number
-  /** Set when the option is one of PrintBench's own spools. */
+  /** Set when the option is one of Layerlode's own spools. */
   spoolId?: string
   /** Picker group heading. */
   group: string
@@ -39,10 +39,10 @@ export interface FilamentOption {
  * With Spoolman configured these are its spools — the physical ones, since a
  * request for "the navy on the printer" means that spool — grouped by where
  * they are. Empty and archived spools are left out. Spoolman being down gives
- * an empty list, leaving the picker's free-text "Other…"; PrintBench's own
+ * an empty list, leaving the picker's free-text "Other…"; Layerlode's own
  * inventory is never offered in its place.
  *
- * Without Spoolman these are PrintBench's own filaments on hand, with two
+ * Without Spoolman these are Layerlode's own filaments on hand, with two
  * brands of the same material and colour collapsed into one choice, since a
  * request names a look, not a supplier — and then the spools themselves, for
  * when it matters which one: a spool picked here is what a finished print

@@ -455,7 +455,7 @@ describe('model source import service', { tags: ['integration'] }, () => {
     expect(files).toHaveLength(1)
     expect(await readFile(path.join(root, model!.path, 'profile-456.3mf'))).toEqual(modelBytes)
     expect(
-      JSON.parse(await readFile(path.join(root, model!.path, '.printbench.json'), 'utf8')),
+      JSON.parse(await readFile(path.join(root, model!.path, '.layerlode.json'), 'utf8')),
     ).toMatchObject({ name: fixture.title, notes: fixture.description })
     expect(
       (await searchModels(db, { query: 'Adjustable', libraryIds: [libraryId] })).hits.map(
@@ -834,7 +834,7 @@ describe('model source import service', { tags: ['integration'] }, () => {
       .where(eq(schema.modelLinks.modelId, model!.id))
     expect(links).toMatchObject([{ url: sourceUrl, host: 'makerworld.com' }])
     const sidecar = JSON.parse(
-      await readFile(path.join(root, model!.path, '.printbench.json'), 'utf8'),
+      await readFile(path.join(root, model!.path, '.layerlode.json'), 'utf8'),
     )
     expect(sidecar).toMatchObject({ name: 'My revised bracket name', notes: fixture.description })
     expect(JSON.stringify(sidecar)).toContain(sourceUrl)
@@ -875,7 +875,7 @@ describe('model source import service', { tags: ['integration'] }, () => {
       creatorId: null,
       embeddedMetadataState: 'pending',
     })
-    await expect(readFile(path.join(root, model!.path, '.printbench.json'))).rejects.toMatchObject({
+    await expect(readFile(path.join(root, model!.path, '.layerlode.json'))).rejects.toMatchObject({
       code: 'ENOENT',
     })
     expect(
@@ -939,7 +939,7 @@ describe('model source import service', { tags: ['integration'] }, () => {
       await db.select().from(schema.modelLinks).where(eq(schema.modelLinks.modelId, model!.id)),
     ).toMatchObject([{ url: sourceUrl }])
     const sidecar = JSON.parse(
-      await readFile(path.join(root, model!.path, '.printbench.json'), 'utf8'),
+      await readFile(path.join(root, model!.path, '.layerlode.json'), 'utf8'),
     )
     expect(sidecar).toMatchObject({
       name: 'My repaired bracket',

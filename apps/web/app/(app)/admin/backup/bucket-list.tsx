@@ -46,7 +46,7 @@ export function BucketList({
         <div>
           <h3 className="text-sm font-medium">From other instances</h3>
           <p className="mb-1 text-xs text-[var(--color-ink-faint)]">
-            Written by another PrintBench to this prefix, such as the server this one replaced. They
+            Written by another Layerlode to this prefix, such as the server this one replaced. They
             can be restored here; this instance never deletes them.
           </p>
           <BucketRows

@@ -91,7 +91,7 @@ export function renderPdf(pages: PdfItem[][], title = 'Document'): Uint8Array {
   const bold = add(
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
   )
-  const info = add(`<< /Title (${escape(encode(title))}) /Producer (PrintBench) >>`)
+  const info = add(`<< /Title (${escape(encode(title))}) /Producer (Layerlode) >>`)
 
   const pageIds: number[] = []
   for (const items of pages) {

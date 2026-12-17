@@ -7,7 +7,7 @@ import type { Database } from '@pb/db'
  * Creates the throwaway account a verification script signs in with, and
  * returns its id.
  *
- * Public sign-up over HTTP is refused because PrintBench is invite-only, so
+ * Public sign-up over HTTP is refused because Layerlode is invite-only, so
  * this takes the same route first-run setup and invitations take: better-auth's
  * sign-up called from server code. It is built on the script's own pool so
  * no second connection pool is left open when the script finishes.

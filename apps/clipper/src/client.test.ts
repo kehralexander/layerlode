@@ -74,6 +74,6 @@ describe('clipper request boundaries', () => {
     vi.stubGlobal('fetch', fetch)
     const connection = { id: 'connection', origin: 'https://example.test', token: 'example' }
     await expect(fetchLibraries(connection)).rejects.toThrow(/generate a new token/i)
-    await expect(fetchLibraries(connection)).rejects.toThrow(/upgrade PrintBench/i)
+    await expect(fetchLibraries(connection)).rejects.toThrow(/upgrade Layerlode/i)
   })
 })

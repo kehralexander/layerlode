@@ -22,7 +22,7 @@ import { tsvector } from './columns'
  *   reappearing clears it again.
  * - `seen_version` is the bundle's content hash at the last import that
  *   contained the row; the import soft-removes everything not seen.
- * - `extra` holds upstream fields PrintBench does not model yet, so a new
+ * - `extra` holds upstream fields Layerlode does not model yet, so a new
  *   upstream field is kept rather than lost, and never breaks an import.
  *
  * References between catalogue tables are indexed but not foreign keys: the
