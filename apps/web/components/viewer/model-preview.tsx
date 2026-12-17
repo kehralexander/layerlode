@@ -10,11 +10,13 @@ export interface ModelPreviewProps {
   name: string
   imageUrl: string | null
   model: Omit<ModelViewerProps, 'active' | 'className'> | null
+  /** Which to show first when there are both. The picture, unless asked otherwise. */
+  initialView?: 'image' | 'model'
 }
 
 /** Keep the loaded viewer and camera while switching back to the artwork. */
-export function ModelPreview({ name, imageUrl, model }: ModelPreviewProps) {
-  const initialView = imageUrl ? 'image' : 'model'
+export function ModelPreview({ name, imageUrl, model, initialView: asked }: ModelPreviewProps) {
+  const initialView = imageUrl && !(asked === 'model' && model) ? 'image' : 'model'
   const [view, setView] = useState<'image' | 'model'>(initialView)
   const [modelVisited, setModelVisited] = useState(initialView === 'model')
 

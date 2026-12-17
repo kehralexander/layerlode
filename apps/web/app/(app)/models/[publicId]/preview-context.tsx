@@ -15,6 +15,13 @@ export type PreviewItem = {
   dimensions: string | null
   /** For images: the picture itself. For meshes: a render to show while loading. */
   imageUrl: string | null
+  /** A small picture for the gallery; null when there is nothing rendered yet. */
+  thumbUrl?: string | null
+  /**
+   * A print photo rather than a model file. Shown like an image, but it is
+   * not a file of the model: no file download, no slicer.
+   */
+  photo?: boolean
   canOpenInSlicer: boolean
 }
 

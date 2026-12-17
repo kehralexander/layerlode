@@ -48,6 +48,8 @@ import { slicerSummary } from './slicer-summaries'
 import { PlateStrip, type Plate } from './plate-strip'
 import { PreviewProvider, type PreviewItem } from './preview-context'
 import { PreviewRail } from './preview-rail'
+import { PreviewGallery } from './preview-gallery'
+import { compareFiles } from './file-tree-order'
 import { ClampedNotes } from './clamped-notes'
 import { PrintHistory } from './print-history'
 import { MoreActions } from './more-actions'
@@ -465,17 +467,24 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
   }
 
   /*
-   * What the rail can show: every mesh the browser can parse, and every image.
-   * The files table hands one of these to the rail when its row is picked.
+   * What the rail can show: every mesh the browser can parse, every image, and
+   * the print photos. The files table hands one of these to the rail when its
+   * row is picked, and the gallery under the rail when its thumbnail is. In
+   * the files table's order, so the gallery's parts read the same way.
    */
-  const previewItems: PreviewItem[] = files.rows
+  const previewFiles: PreviewItem[] = files.rows
     .filter(
       (file) =>
         !file.missing_at &&
         (VIEWABLE.has(file.extension.toLowerCase()) || file.category === 'image'),
     )
+    .sort(compareFiles)
     .map((file) => {
       const mesh = VIEWABLE.has(file.extension.toLowerCase())
+      const thumbUrl =
+        file.thumb_state === 'ok' && file.thumb_key
+          ? `/api/files/${file.id}/thumb?v=${encodeURIComponent(file.thumb_key)}`
+          : null
       return {
         id: file.id,
         filename: file.filename,
@@ -493,9 +502,27 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
             ? `/api/files/${file.id}/thumb?v=${encodeURIComponent(file.thumb_key)}`
             : null
           : `/api/files/${file.id}/raw?inline=1`,
+        // An image without a rendered thumbnail is still a picture: use itself.
+        thumbUrl: mesh ? thumbUrl : (thumbUrl ?? `/api/files/${file.id}/raw?inline=1`),
         canOpenInSlicer: slicersFor(file.extension).length > 0,
       }
     })
+  // Prefixed: a photo id is not a file id, and must never be taken for one.
+  const previewItems: PreviewItem[] = [
+    ...previewFiles,
+    ...photos.map((photo) => ({
+      id: `photo:${photo.id}`,
+      filename: photo.caption || 'Print photo',
+      kind: 'image' as const,
+      size: photo.byteSize,
+      triangles: null,
+      dimensions: null,
+      imageUrl: `/api/photos/${photo.id}/image`,
+      thumbUrl: `/api/photos/${photo.id}/thumb`,
+      photo: true,
+      canOpenInSlicer: false,
+    })),
+  ]
 
   const artwork = selectedImage
     ? {
@@ -901,6 +928,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
             thumbnail={hero ? { fileId: hero.id, key: hero.thumb_key } : null}
             maxBytes={settings.viewerMaxBytes}
           />
+          <PreviewGallery />
 
           <Card className="space-y-4 p-4 text-sm">
             <div className="space-y-2">

@@ -119,7 +119,7 @@ export function PreviewRail({
         {shown?.canOpenInSlicer && (
           <OpenInSlicer fileId={shown.id} filename={shown.filename} iconOnly />
         )}
-        {shown && <FileDownloadLink fileId={shown.id} filename={shown.filename} />}
+        {shown && !shown.photo && <FileDownloadLink fileId={shown.id} filename={shown.filename} />}
       </div>
     </Card>
   )

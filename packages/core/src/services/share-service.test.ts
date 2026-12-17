@@ -143,6 +143,21 @@ describe('share links', { tags: ['integration'] }, () => {
       expect(await shareTokenCoversFile(db, token, privateFileId)).toBe(false)
     })
 
+    /*
+     * Print photos have no public/private flag, so a share link never shows
+     * them. The file route takes any uuid, and a photo's id must not open
+     * through it just because the photo belongs to the shared model.
+     */
+    it("does not cover the shared model's print photos", async () => {
+      const { token } = await shareModel(db, SHARED, USER)
+      const photo = await db.execute<{ id: string }>(sql`
+        INSERT INTO model_photos (model_id, image_key, thumb_key, width, height, byte_size)
+        VALUES (${SHARED}, 'photos/share-fixture.webp', 'photos/share-fixture-thumb.webp',
+                10, 10, 100)
+        RETURNING id`)
+      expect(await shareTokenCoversFile(db, token, photo.rows[0]!.id)).toBe(false)
+    })
+
     it('covers nothing once revoked', async () => {
       const { token } = await shareModel(db, SHARED, USER)
       await unshareModel(db, SHARED)

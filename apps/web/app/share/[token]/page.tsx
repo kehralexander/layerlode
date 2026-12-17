@@ -11,7 +11,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { PageHeader } from '@/components/shell/page-header'
 import { formatBytes } from '@/lib/format'
 import { compareFiles } from '@/app/(app)/models/[publicId]/file-tree-order'
-import { ShareViewer } from './share-viewer'
+import { ShareViewer, type ShareItem } from './share-viewer'
 
 export const dynamic = 'force-dynamic'
 
@@ -88,6 +88,25 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
     .filter((file) => VIEWABLE.has(file.extension.toLowerCase()))
     .sort((a, b) => Number(b.size) - Number(a.size))[0]
 
+  /*
+   * The gallery: the model's parts and project images, from model_files only.
+   * Print photos live in their own table with no public/private flag, so they
+   * are never read here, and the file route below would refuse their ids.
+   */
+  const galleryItems: ShareItem[] = ordered
+    .filter((file) => VIEWABLE.has(file.extension.toLowerCase()) || file.category === 'image')
+    .map((file) => {
+      const part = VIEWABLE.has(file.extension.toLowerCase())
+      return {
+        id: file.id,
+        kind: part ? ('part' as const) : ('image' as const),
+        filename: file.filename,
+        format: part ? (file.extension.toLowerCase() as ShareItem['format']) : undefined,
+        size: Number(file.size),
+        thumbKey: file.thumb_state === 'ok' ? file.thumb_key : null,
+      }
+    })
+
   return (
     <main className="mx-auto max-w-4xl px-5 py-10 sm:px-8">
       <PageHeader
@@ -107,12 +126,10 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
 
       <ShareViewer
         token={token}
-        fileId={viewable?.id ?? null}
-        format={(viewable?.extension.toLowerCase() ?? 'stl') as 'stl' | '3mf' | 'obj' | 'ply'}
-        fileSize={Number(viewable?.size ?? 0)}
-        filename={viewable?.filename ?? ''}
-        thumbnailFileId={hero?.id ?? null}
-        thumbnailKey={hero?.thumb_key ?? null}
+        items={galleryItems}
+        initialMeshId={viewable?.id ?? null}
+        heroId={hero?.id ?? null}
+        heroKey={hero?.thumb_key ?? null}
       />
 
       <section className="mt-6">
