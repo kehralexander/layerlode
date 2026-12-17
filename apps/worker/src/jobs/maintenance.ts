@@ -11,6 +11,7 @@ import {
   pruneAuditEvents,
   pruneLogs,
   recordAudit,
+  recoverAbandonedScans,
 } from '@pb/core'
 import { JOB, getQueue } from '@pb/jobs'
 
@@ -19,7 +20,10 @@ import { JOB, getQueue } from '@pb/jobs'
  *
  * `reconcile` re-enqueues derived work that was lost — a worker killed
  * mid-render leaves a file pending forever otherwise, and the symptom is a
- * thumbnail that simply never appears.
+ * thumbnail that simply never appears. It also closes scan runs a killed
+ * worker left "running", which would otherwise block moves in that library
+ * for good. It runs whether or not scheduled scanning is on, since a manual
+ * scan can be interrupted just the same.
  *
  * `archive` is the only scheduled job that deletes anything. It defers the
  * policy to prune(), which refuses to touch a library where every model is
@@ -30,10 +34,14 @@ import { JOB, getQueue } from '@pb/jobs'
 const RECONCILE_BATCH = 500
 
 export async function handleMaintReconcile(): Promise<void> {
+  const db = getDb()
+
+  const interrupted = await recoverAbandonedScans(db)
+  if (interrupted > 0) console.log(`[maint] marked ${interrupted} interrupted scan runs as failed`)
+
   await requeueSlicerMeta()
   await requeuePlates()
 
-  const db = getDb()
   const queue = getQueue()
 
   /*

@@ -31,10 +31,15 @@ import { derivedWorkFileSql } from '../services/model-format'
 import { readPackageSidecar, readSidecar } from '../sidecar/sidecar'
 import type { LibraryLocation, StorageAdapter } from '../storage/types'
 import {
+  LibraryScanLockLostError,
   assertLibraryScanLock,
+  confirmLibraryScanLock,
   withLibraryScanLock,
   type LibraryScanLock,
 } from './library-scan-lock'
+
+/** How many models a scan reconciles between checks that it still holds its lock. */
+const LOCK_CHECK_EVERY = 200
 
 /**
  * Refuse to proceed if a scan would mark more than this share of a library's
@@ -145,6 +150,13 @@ export async function scanLibraryUnderLock(
     errors: [],
   }
 
+  /*
+   * Every write to this run's row is conditional on it still being "running".
+   * If this scanner lost its lock, maintenance may already have recorded the
+   * run as interrupted, and that record is the true one.
+   */
+  const stillRunning = and(eq(schema.scanRuns.id, scanRunId), eq(schema.scanRuns.status, 'running'))
+
   const abort = async (reason: AbortReason, detail: string): Promise<ScanOutcome> => {
     outcome.status = 'aborted'
     outcome.abortReason = reason
@@ -157,7 +169,7 @@ export async function scanLibraryUnderLock(
         finishedAt: new Date(),
         errors: [{ reason: detail }],
       })
-      .where(eq(schema.scanRuns.id, scanRunId))
+      .where(stillRunning)
     return outcome
   }
 
@@ -220,6 +232,8 @@ export async function scanLibraryUnderLock(
 
     // ---- Reconcile ---------------------------------------------------------
     options.onProgress?.({ phase: 'reconciling', modelsSeen: grouped.models.length })
+    // The walk can take hours on a NAS; the lock may not have survived it.
+    await confirmLibraryScanLock(lease)
 
     /*
      * Models the user has removed. Their folders are still on disk, so without
@@ -244,8 +258,9 @@ export async function scanLibraryUnderLock(
     outcome.modelsRenamed = await foldRenamedModels(db, library.id, grouped.models, excluded)
 
     const touchedModelIds: string[] = []
-    for (const model of grouped.models) {
+    for (const [index, model] of grouped.models.entries()) {
       if (excluded.has(model.path)) continue
+      if (index > 0 && index % LOCK_CHECK_EVERY === 0) await confirmLibraryScanLock(lease)
 
       const result = await upsertModel(
         db,
@@ -285,6 +300,12 @@ export async function scanLibraryUnderLock(
 
     // ---- Prune -------------------------------------------------------------
     options.onProgress?.({ phase: 'pruning' })
+    /*
+     * Pruning marks everything this scan did not see as missing. A scanner that
+     * lost its lock can have been overtaken by a newer scan, and pruning from
+     * its older view would undo that scan's inventory.
+     */
+    await confirmLibraryScanLock(lease)
     const pruned = await markMissing(db, library.id, startedAt)
     outcome.modelsMissing = pruned.models
     outcome.filesMissing = pruned.files
@@ -316,7 +337,8 @@ export async function scanLibraryUnderLock(
       await refreshModelSearchVectors(db, touchedModelIds.slice(i, i + 500))
     }
 
-    await db
+    await confirmLibraryScanLock(lease)
+    const finished = await db
       .update(schema.scanRuns)
       .set({
         status: 'succeeded',
@@ -329,7 +351,9 @@ export async function scanLibraryUnderLock(
         filesQueued: outcome.filesQueued,
         errors: outcome.errors.length > 0 ? outcome.errors : null,
       })
-      .where(eq(schema.scanRuns.id, scanRunId))
+      .where(stillRunning)
+      .returning({ id: schema.scanRuns.id })
+    if (finished.length === 0) throw new LibraryScanLockLostError(library.id)
 
     await db
       .update(schema.libraries)
@@ -344,7 +368,7 @@ export async function scanLibraryUnderLock(
     await db
       .update(schema.scanRuns)
       .set({ status: 'failed', finishedAt: new Date(), errors: [{ reason: message }] })
-      .where(eq(schema.scanRuns.id, scanRunId))
+      .where(stillRunning)
     throw error
   }
 }

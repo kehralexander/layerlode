@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm'
 import { createDb } from '@pb/db'
 import {
   assertLibraryScanLock,
+  recoverAbandonedScans,
   withLibraryScanLock,
   type LibraryScanLock,
 } from './library-scan-lock'
@@ -98,6 +99,42 @@ describe('library scan publication lease', { tags: ['integration'] }, () => {
       await active
       await waiting?.catch(() => undefined)
       transaction.mockRestore()
+    }
+  })
+
+  /*
+   * A worker killed mid-scan leaves its run "running" for good, and a running
+   * scan refuses every move in its library. Only a run nobody holds the lock
+   * for is abandoned: a live scanner holds it from start to finish.
+   */
+  it('fails scans left running by a dead scanner, and only those', async () => {
+    const abandoned = randomUUID()
+    const live = randomUUID()
+    for (const id of [abandoned, live]) {
+      await first.db.execute(sql`
+        INSERT INTO libraries (id, name, kind, backend, path)
+        VALUES (${id}, ${'Lock ' + id}, 'in_place', 'local', ${'/tmp/' + id})
+      `)
+      await first.db.execute(sql`
+        INSERT INTO scan_runs (library_id, status, mode, started_at)
+        VALUES (${id}, 'running', 'deep', now())
+      `)
+    }
+    const status = async (id: string) =>
+      (
+        await first.db.execute<{ status: string }>(
+          sql`SELECT status FROM scan_runs WHERE library_id = ${id}`,
+        )
+      ).rows[0]?.status
+
+    try {
+      await withLibraryScanLock(first.db, live, async () => {
+        expect(await recoverAbandonedScans(second.db)).toBeGreaterThanOrEqual(1)
+        expect(await status(abandoned)).toBe('failed')
+        expect(await status(live)).toBe('running')
+      })
+    } finally {
+      await first.db.execute(sql`DELETE FROM libraries WHERE id IN (${abandoned}, ${live})`)
     }
   })
 })

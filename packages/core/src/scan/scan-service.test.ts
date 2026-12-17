@@ -8,6 +8,7 @@ import { createDb } from '@pb/db'
 import { LocalAdapter } from '../storage/local-adapter'
 import type { LibraryLocation } from '../storage/types'
 import { MASS_DISAPPEARANCE_THRESHOLD, scanLibrary } from './scan-service'
+import { recoverAbandonedScans } from './library-scan-lock'
 
 const url = process.env.DATABASE_URL
 
@@ -311,6 +312,52 @@ describe('scanLibrary', { tags: ['integration'] }, () => {
   })
 
   describe('safety guards', () => {
+    /*
+     * The lock lives in one Postgres session. When that session ends under a
+     * running scan (a database restart, a dropped connection), the lock is
+     * free for the next scanner and maintenance may record the run as
+     * interrupted. The old scanner must then stop rather than prune from its
+     * stale view or report a success over that record.
+     */
+    it('stops a scanner that lost its lock before it prunes or rewrites history', async () => {
+      await scan()
+      await rm(path.join(root, 'Boxes'), { recursive: true, force: true })
+
+      const adapter = storage()
+      const list = adapter.list.bind(adapter)
+      let cut = false
+      adapter.list = async (dir) => {
+        if (!cut) {
+          cut = true
+          await db.execute(sql`
+            SELECT pg_terminate_backend(pid) FROM pg_locks
+            WHERE locktype = 'advisory' AND granted
+              AND ((classid::bigint << 32) | objid::bigint) =
+                  hashtextextended(${'printbench:library-scan:' + LIBRARY_ID}, 0)
+          `)
+          expect(await recoverAbandonedScans(db)).toBe(1)
+        }
+        return list(dir)
+      }
+
+      await expect(
+        scanLibrary({ db, storage: adapter, library }, { mode: 'deep' }),
+      ).rejects.toThrow()
+
+      // Boxes is gone from disk, but this scanner had no right to say so.
+      expect(await missingModelCount()).toBe(0)
+      const runs = await db.execute<{ status: string; errors: { reason: string }[] }>(sql`
+        SELECT status, errors FROM scan_runs
+        WHERE library_id = ${LIBRARY_ID} ORDER BY started_at DESC LIMIT 1
+      `)
+      expect(runs.rows[0]).toMatchObject({
+        status: 'failed',
+        errors: [{ reason: expect.stringMatching(/interrupted/) }],
+      })
+      // And the next scan, holding the lock properly, does its job.
+      expect((await scan()).modelsMissing).toBe(1)
+    })
+
     it('aborts when the library root has vanished', async () => {
       await scan()
       await rm(root, { recursive: true, force: true })
