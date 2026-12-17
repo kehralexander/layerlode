@@ -18,7 +18,7 @@ multi-gigabyte downloads never pass through Node.
 ## Quick start on this computer
 
 With Docker and Compose installed, download
-[compose.yaml](https://github.com/kehralexander/printbench/releases/latest/download/compose.yaml)
+[compose.yaml](https://github.com/kehralexander/layerlode/releases/latest/download/compose.yaml)
 into an empty folder. Open a terminal in that folder and run this command.
 
 ```bash
@@ -463,7 +463,7 @@ scan and processing activity; dismissing it stays dismissed until the next
 release.
 
 The check reads one public, unauthenticated URL
-(`api.github.com/repos/kehralexander/printbench/releases/latest`) at most every six
+(`api.github.com/repos/kehralexander/layerlode/releases/latest`) at most every six
 hours, and sends nothing about the instance, its library or its users — not even
 the installed version. Prereleases and drafts are ignored, and a version string
 Layerlode cannot parse (a fork, or a local build) is never reported as out of

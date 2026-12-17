@@ -141,7 +141,7 @@ a model-page link. This importer does not guess a source or search by filename.
 
 ## Browser clipper
 
-The [Layerlode GitHub releases](https://github.com/kehralexander/printbench/releases)
+The [Layerlode GitHub releases](https://github.com/kehralexander/layerlode/releases)
 include the clipper for desktop Chrome, Edge, and Firefox. Update your Layerlode
 installation to the corresponding release before connecting the extension.
 

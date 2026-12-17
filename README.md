@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kehralexander/printbench/releases/latest"><img src="https://img.shields.io/github/v/release/kehralexander/printbench?label=version&style=flat-square"></a>
+  <a href="https://github.com/kehralexander/layerlode/releases/latest"><img src="https://img.shields.io/github/v/release/kehralexander/layerlode?label=version&style=flat-square"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-source--available-orange?style=flat-square"></a>
   <img src="https://img.shields.io/badge/runs_on-Docker-2496ED?style=flat-square&logo=docker&logoColor=white">
   <img src="https://img.shields.io/badge/needs-Postgres_only-336791?style=flat-square&logo=postgresql&logoColor=white">
@@ -81,7 +81,7 @@ See the [release notes](docs/releases/v0.19.0.md) for the details and upgrade no
 
 ## Quick start
 
-With Docker and Compose installed, download [compose.yaml](https://github.com/kehralexander/printbench/releases/latest/download/compose.yaml) into an empty folder. Open a terminal in that folder and run this command.
+With Docker and Compose installed, download [compose.yaml](https://github.com/kehralexander/layerlode/releases/latest/download/compose.yaml) into an empty folder. Open a terminal in that folder and run this command.
 
 ```bash
 docker compose up -d

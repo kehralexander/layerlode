@@ -3,7 +3,7 @@
 name: printbench-quickstart
 
 x-app: &app
-  image: ${LAYERLODE_IMAGE:-${PRINTBENCH_IMAGE:-ghcr.io/kehralexander/printbench:latest}}
+  image: ${LAYERLODE_IMAGE:-${PRINTBENCH_IMAGE:-ghcr.io/kehralexander/layerlode:latest}}
   entrypoint: [/usr/bin/tini, --, /usr/local/bin/local-entrypoint.sh]
 
 x-app-environment: &app-environment
@@ -84,7 +84,7 @@ services:
       retries: 20
 
   nginx:
-    image: ${LAYERLODE_NGINX_IMAGE:-${PRINTBENCH_NGINX_IMAGE:-ghcr.io/kehralexander/printbench-nginx:latest}}
+    image: ${LAYERLODE_NGINX_IMAGE:-${PRINTBENCH_NGINX_IMAGE:-ghcr.io/kehralexander/layerlode-nginx:latest}}
     restart: unless-stopped
     depends_on:
       web: { condition: service_healthy, restart: true }

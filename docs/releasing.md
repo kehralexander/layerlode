@@ -53,7 +53,7 @@ The tag must name the prepared commit. Do not move or reuse a published tag.
    release's image tags. While signed in to GHCR, the workflow checks that each
    image manifest contains both Linux architectures before publishing the asset.
 
-Keep the official GHCR packages `printbench` and `printbench-nginx` public so
+Keep the official GHCR packages `layerlode` and `layerlode-nginx` public so
 users can pull the quick-start images anonymously. The release workflow uses
 the repository's GitHub Actions token to publish the images.
 
@@ -97,8 +97,8 @@ See [Mozilla’s signing and distribution guide](https://extensionworkshop.com/d
   and prerelease status is correct.
 - Check both container architectures and record the published digests from the
   workflow output. Verify provenance with `gh attestation verify
-oci://ghcr.io/kehralexander/printbench:<version> --repo kehralexander/printbench` and
-  repeat for `printbench-nginx`.
+oci://ghcr.io/kehralexander/layerlode:<version> --repo kehralexander/layerlode` and
+  repeat for `layerlode-nginx`.
 - Smoke-test the released `compose.yaml` on a disposable instance with a fresh
   Docker configuration so the test exercises anonymous pulls. Follow the normal
   backup and upgrade guidance for real deployments.
