@@ -1,7 +1,9 @@
 import { createReadStream, type Stats } from 'node:fs'
 import {
   copyFile,
+  lstat,
   mkdir,
+  readdir,
   opendir,
   rename,
   rm,
@@ -15,6 +17,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { createWriteStream } from 'node:fs'
 import { isSafeRelativePath, normalizePath } from '../library/paths'
+import { isPlainAscii, pickSpelling } from './spelling'
 import {
   PathEscapeError,
   ReadOnlyLibraryError,
@@ -80,8 +83,12 @@ export class LocalAdapter implements StorageAdapter {
     if (!isSafeRelativePath(relativePath)) throw new PathEscapeError(relativePath)
 
     const root = await this.getResolvedRoot()
-    const absolute = path.resolve(root, normalizePath(relativePath))
+    const canonical = normalizePath(relativePath)
+    if (!isInside(root, path.resolve(root, canonical))) throw new PathEscapeError(relativePath)
 
+    // Each segment found under its physical spelling is a real directory entry
+    // of its parent, so it cannot climb out; checked again all the same.
+    const absolute = await physicalPath(root, canonical)
     if (!isInside(root, absolute)) throw new PathEscapeError(relativePath)
 
     try {
@@ -278,6 +285,45 @@ async function renameInto(source: string, destination: string): Promise<void> {
    * never produce.
    */
   await rm(source, { force: true })
+}
+
+/**
+ * The absolute path of `canonical` (an NFC library path) as it is spelt on disk.
+ *
+ * The canonical spelling is tried first and is nearly always right, so the
+ * common case costs one lstat, and an ASCII path costs nothing. Only when that
+ * misses is each segment looked up among its parent's entries (see
+ * `pickSpelling`). A segment that matches nothing is kept as given along with
+ * everything after it: that is a path still to be written, or one that is
+ * genuinely missing, and the caller's own error handling deals with both.
+ */
+async function physicalPath(root: string, canonical: string): Promise<string> {
+  const direct = path.resolve(root, canonical)
+  if (canonical === '' || isPlainAscii(canonical) || (await exists(direct))) return direct
+
+  const segments = canonical.split('/')
+  let current = root
+  for (const [index, segment] of segments.entries()) {
+    const exact = path.join(current, segment)
+    if (isPlainAscii(segment) || (await exists(exact))) {
+      current = exact
+      continue
+    }
+    const names = await readdir(current).catch(() => [])
+    const spelt = pickSpelling(names, segment)
+    if (spelt === null) return path.join(current, ...segments.slice(index))
+    current = path.join(current, spelt)
+  }
+  return current
+}
+
+async function exists(absolute: string): Promise<boolean> {
+  try {
+    await lstat(absolute)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function isInside(root: string, candidate: string): boolean {

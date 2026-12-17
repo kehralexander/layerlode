@@ -22,6 +22,7 @@ import {
   type StorageEntry,
 } from './types'
 import { isSafeRelativePath, normalizePath } from '../library/paths'
+import { asciiPrefix, isPlainAscii, pickSpelling } from './spelling'
 
 /**
  * S3-backed libraries. Also covers MinIO, Backblaze B2, Wasabi and anything
@@ -64,11 +65,21 @@ const MULTIPART_CONCURRENCY = 4
  * by an object bigger than the upload endpoint will accept in the first place.
  */
 const COPY_OBJECT_MAX_BYTES = 5 * 1024 * 1024 * 1024
+
+/**
+ * How many canonical-to-physical key spellings one adapter remembers. Only
+ * keys with non-ASCII names are ever stored, and the map is dropped whole when
+ * full: the next lookup costs one narrow listing, which is cheap.
+ */
+const SPELLING_CACHE_LIMIT = 10_000
+
 export class S3Adapter implements StorageAdapter {
   readonly library: LibraryLocation
   private readonly client: S3Client
   private readonly bucket: string
   private readonly prefix: string
+  /** Canonical key to the key the bucket actually holds, where they differ. */
+  private readonly spellings = new Map<string, string>()
 
   constructor(library: LibraryLocation) {
     if (library.backend !== 's3') {
@@ -123,6 +134,77 @@ export class S3Adapter implements StorageAdapter {
     return this.prefix ? `${this.prefix}/${clean}` : clean
   }
 
+  /**
+   * The key the bucket holds for `relativePath`, which may be spelt
+   * differently from the canonical one (see ./spelling).
+   *
+   * Every operation on an object that already exists goes through here, and so
+   * do writes: a write into a folder whose name is decomposed belongs in that
+   * folder, not in a second one that only looks the same.
+   */
+  private async physicalKey(relativePath: string): Promise<string> {
+    const key = this.keyFor(relativePath)
+    if (isPlainAscii(key)) return key
+    const known = this.spellings.get(key)
+    if (known !== undefined) return known
+
+    const start = this.prefix ? `${this.prefix}/` : ''
+    const segments = key.slice(start.length).split('/')
+    let physical = start
+    for (const [index, segment] of segments.entries()) {
+      const spelt = isPlainAscii(segment)
+        ? segment
+        : (pickSpelling(await this.childNames(physical, segment), segment) ?? segment)
+      physical += index === segments.length - 1 ? spelt : `${spelt}/`
+    }
+    this.remember(key, physical)
+    return physical
+  }
+
+  /**
+   * Names directly under `parent` (a key prefix ending in "/" or empty) that
+   * could be a spelling of `segment`: one delimited listing, narrowed by the
+   * segment's leading ASCII.
+   */
+  private async childNames(parent: string, segment: string): Promise<string[]> {
+    const names: string[] = []
+    let token: string | undefined
+    do {
+      const response = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: parent + asciiPrefix(segment),
+          Delimiter: '/',
+          ContinuationToken: token,
+        }),
+      )
+      for (const common of response.CommonPrefixes ?? []) {
+        if (common.Prefix) names.push(common.Prefix.slice(parent.length).replace(/\/$/, ''))
+      }
+      for (const object of response.Contents ?? []) {
+        if (object.Key) names.push(object.Key.slice(parent.length))
+      }
+      token = response.NextContinuationToken
+    } while (token)
+    return names
+  }
+
+  private remember(canonicalKey: string, physicalKey: string): void {
+    if (this.spellings.size >= SPELLING_CACHE_LIMIT) this.spellings.clear()
+    this.spellings.set(canonicalKey, physicalKey)
+  }
+
+  /**
+   * Records a listed key's spelling when it is not the canonical one, so the
+   * scan that listed it can read it without looking it up again.
+   */
+  private learnSpelling(physicalKey: string): void {
+    if (isPlainAscii(physicalKey)) return
+    const prefix = this.prefix ? `${this.prefix}/` : ''
+    const canonicalKey = prefix + this.pathFor(physicalKey)
+    if (canonicalKey !== physicalKey) this.remember(canonicalKey, physicalKey)
+  }
+
   /** Bucket key back to a library-relative path. */
   private pathFor(key: string): string {
     const withoutPrefix =
@@ -137,7 +219,8 @@ export class S3Adapter implements StorageAdapter {
   }
 
   async list(relativeDir: string): Promise<StorageEntry[]> {
-    const base = relativeDir === '' || relativeDir === '.' ? '' : this.keyFor(relativeDir)
+    const base =
+      relativeDir === '' || relativeDir === '.' ? '' : await this.physicalKey(relativeDir)
     const listPrefix = base === '' ? (this.prefix ? `${this.prefix}/` : '') : `${base}/`
 
     const entries: StorageEntry[] = []
@@ -162,8 +245,10 @@ export class S3Adapter implements StorageAdapter {
 
       for (const common of response.CommonPrefixes ?? []) {
         if (!common.Prefix) continue
+        const key = common.Prefix.replace(/\/$/, '')
+        this.learnSpelling(key)
         entries.push({
-          path: this.pathFor(common.Prefix.replace(/\/$/, '')),
+          path: this.pathFor(key),
           isDirectory: true,
           size: 0,
           mtimeMs: 0,
@@ -175,6 +260,7 @@ export class S3Adapter implements StorageAdapter {
         // A zero-byte key ending in "/" is how some tools fake a directory.
         if (object.Key.endsWith('/')) continue
 
+        this.learnSpelling(object.Key)
         entries.push({
           path: this.pathFor(object.Key),
           isDirectory: false,
@@ -191,7 +277,7 @@ export class S3Adapter implements StorageAdapter {
   }
 
   async stat(relativePath: string): Promise<StorageEntry | null> {
-    const key = this.keyFor(relativePath)
+    const key = await this.physicalKey(relativePath)
     try {
       const response = await this.client.send(
         new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
@@ -213,7 +299,7 @@ export class S3Adapter implements StorageAdapter {
     const response = await this.client.send(
       new GetObjectCommand({
         Bucket: this.bucket,
-        Key: this.keyFor(relativePath),
+        Key: await this.physicalKey(relativePath),
         Range: range ? `bytes=${range.start}-${range.end}` : undefined,
       }),
     )
@@ -227,7 +313,7 @@ export class S3Adapter implements StorageAdapter {
 
   async write(relativePath: string, data: Readable | Buffer | string): Promise<void> {
     this.assertWritable()
-    const key = this.keyFor(relativePath)
+    const key = await this.physicalKey(relativePath)
 
     // Known length already in memory — a sidecar, or a small generated file.
     // One request is cheaper than negotiating a multipart upload for a few
@@ -262,8 +348,9 @@ export class S3Adapter implements StorageAdapter {
   async remove(relativePath: string): Promise<void> {
     this.assertWritable()
     await this.client.send(
-      new DeleteObjectCommand({ Bucket: this.bucket, Key: this.keyFor(relativePath) }),
+      new DeleteObjectCommand({ Bucket: this.bucket, Key: await this.physicalKey(relativePath) }),
     )
+    this.spellings.delete(this.keyFor(relativePath))
   }
 
   /**
@@ -277,8 +364,8 @@ export class S3Adapter implements StorageAdapter {
    */
   async move(from: string, to: string): Promise<void> {
     this.assertWritable()
-    const sourceKey = this.keyFor(from)
-    const destinationKey = this.keyFor(to)
+    const sourceKey = await this.physicalKey(from)
+    const destinationKey = await this.physicalKey(to)
     if (sourceKey === destinationKey) return
 
     const copied = await this.copyWithin(this.bucket, sourceKey, destinationKey)
@@ -289,6 +376,7 @@ export class S3Adapter implements StorageAdapter {
     }
 
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: sourceKey }))
+    this.spellings.delete(this.keyFor(from))
   }
 
   /**
@@ -308,11 +396,12 @@ export class S3Adapter implements StorageAdapter {
     // The source has to give the object up, and this is what deletes it.
     source.assertWritable()
 
-    const sourceKey = source.keyFor(from)
-    const copied = await this.copyWithin(source.bucket, sourceKey, this.keyFor(to))
+    const sourceKey = await source.physicalKey(from)
+    const copied = await this.copyWithin(source.bucket, sourceKey, await this.physicalKey(to))
     if (!copied) return false
 
     await source.client.send(new DeleteObjectCommand({ Bucket: source.bucket, Key: sourceKey }))
+    source.spellings.delete(source.keyFor(from))
     return true
   }
 
@@ -355,7 +444,7 @@ export class S3Adapter implements StorageAdapter {
       this.client,
       new GetObjectCommand({
         Bucket: this.bucket,
-        Key: this.keyFor(relativePath),
+        Key: await this.physicalKey(relativePath),
         // Makes the browser save it under the library's name for the file
         // rather than the key's last segment.
         ResponseContentDisposition: filename

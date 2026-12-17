@@ -200,6 +200,72 @@ describe('moving within one bucket', () => {
   })
 })
 
+/**
+ * A bucket in memory, enough of one for listing and reading: keys are held
+ * byte for byte, as S3 holds them, so two spellings of a name are two keys.
+ */
+function memoryBucket(adapter: S3Adapter, keys: string[]) {
+  const sent: { name: string; input: Record<string, unknown> }[] = []
+  const send = vi.fn(async (command: unknown) => {
+    const name = (command as object).constructor.name
+    const input = (command as { input: Record<string, unknown> }).input
+    sent.push({ name, input })
+    if (name === 'ListObjectsV2Command') {
+      const prefix = String(input.Prefix ?? '')
+      const below = keys.filter((key) => key.startsWith(prefix))
+      const folders = new Set<string>()
+      const objects: { Key: string; Size: number }[] = []
+      for (const key of below) {
+        const slash = key.indexOf('/', prefix.length)
+        if (slash === -1) objects.push({ Key: key, Size: 5 })
+        else folders.add(key.slice(0, slash + 1))
+      }
+      return { Contents: objects, CommonPrefixes: [...folders].map((Prefix) => ({ Prefix })) }
+    }
+    if (!keys.includes(String(input.Key))) {
+      throw Object.assign(new Error('NoSuchKey'), { name: 'NoSuchKey' })
+    }
+    return name === 'HeadObjectCommand' ? { ContentLength: 5 } : { Body: 'bytes' }
+  })
+  ;(adapter as unknown as { client: { send: unknown } }).client = { send }
+  return sent
+}
+
+/*
+ * Keys uploaded from a Mac are often decomposed (NFD). The index keeps the
+ * composed spelling, and S3 compares keys byte for byte, so such a folder was
+ * listed as empty and its files could not be read or downloaded.
+ */
+describe('keys the bucket spells decomposed', () => {
+  const physical = 'models/Bücher/Regal Ü.stl'.normalize('NFD')
+  const composed = 'Bücher/Regal Ü.stl'
+
+  it('lists and reads them under the composed path', async () => {
+    const adapter = new S3Adapter(base)
+    memoryBucket(adapter, [physical, 'models/benchy.stl'])
+
+    expect((await adapter.list('Bücher')).map((entry) => entry.path)).toEqual([composed])
+    expect(await adapter.stat(composed)).toMatchObject({ path: composed, size: 5 })
+    expect(await adapter.createReadStream(composed)).toBe('bytes')
+  })
+
+  it('finds them without a listing first, as a download does', async () => {
+    const adapter = new S3Adapter(base)
+    const sent = memoryBucket(adapter, [physical, 'models/Bücherei/other.stl'])
+
+    expect(await adapter.stat(composed)).toMatchObject({ size: 5 })
+    expect(sent.at(-1)!.input).toMatchObject({ Key: physical })
+  })
+
+  it('costs nothing extra for an ASCII path', async () => {
+    const adapter = new S3Adapter(base)
+    const sent = memoryBucket(adapter, ['models/benchy.stl'])
+
+    await adapter.stat('benchy.stl')
+    expect(sent.map((command) => command.name)).toEqual([HeadObjectCommand.name])
+  })
+})
+
 describe('adopting from another S3 library', () => {
   it('copies server-side across buckets on the same endpoint', async () => {
     const destination = managed({ s3Bucket: 'archive', s3Prefix: null })

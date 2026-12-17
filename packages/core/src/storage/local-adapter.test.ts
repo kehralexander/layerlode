@@ -1,7 +1,7 @@
 // @covers LIB-001
 // @contract core/local-adapter
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { mkdtemp, mkdir, rm, symlink, writeFile, readFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, rm, symlink, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { LocalAdapter } from './local-adapter'
@@ -263,5 +263,62 @@ describe('walk + group over a real filesystem', () => {
     expect(stats.errors[0]!.path).toBe('Dragons')
     // The rest of the library still indexed.
     expect(groupModels(tree).models.map((m) => m.path)).toContain('benchy.stl')
+  })
+})
+
+/*
+ * A Mac, or a NAS share written from one, stores "Bücher" decomposed: "u" plus
+ * a combining diaeresis. The index keeps the composed (NFC) spelling, and Linux
+ * compares names byte for byte, so every file under such a folder was listed
+ * by a scan and then "not found" when anything tried to read it.
+ */
+describe('names the disk spells decomposed', () => {
+  const composed = 'Bücher/Regal Ü.stl'
+  let macRoot: string
+
+  beforeAll(async () => {
+    macRoot = await mkdtemp(path.join(tmpdir(), 'pb-storage-nfd-'))
+    await mkdir(path.join(macRoot, 'Bücher'.normalize('NFD')))
+    await writeFile(path.join(macRoot, composed.normalize('NFD')), 'regal')
+  })
+
+  afterAll(async () => {
+    await rm(macRoot, { recursive: true, force: true })
+  })
+
+  const adapter = (writable = false) =>
+    new LocalAdapter({ ...inPlace(), path: macRoot, allowWrites: writable })
+
+  it('lists, stats and reads them under the composed path', async () => {
+    const listed = await adapter().list('Bücher')
+    expect(listed.map((entry) => entry.path)).toEqual([composed])
+
+    expect(await adapter().stat(composed)).toMatchObject({ path: composed, size: 5 })
+
+    const chunks: Buffer[] = []
+    for await (const chunk of await adapter().createReadStream(composed)) chunks.push(chunk)
+    expect(Buffer.concat(chunks).toString()).toBe('regal')
+  })
+
+  it('writes into the folder that is there instead of a look-alike beside it', async () => {
+    await adapter(true).write('Bücher/neu.stl', 'neu')
+
+    expect(await readdir(macRoot)).toEqual(['Bücher'.normalize('NFD')])
+    expect(await readFile(path.join(macRoot, 'Bücher'.normalize('NFD'), 'neu.stl'), 'utf8')).toBe(
+      'neu',
+    )
+  })
+
+  it('refuses to guess between two spellings of one name', async () => {
+    const twins = await mkdtemp(path.join(tmpdir(), 'pb-storage-twins-'))
+    // NFD, and a mixed spelling: composed "ü" but decomposed "Ü".
+    await writeFile(path.join(twins, 'Über ü.stl'.normalize('NFD')), 'a')
+    await writeFile(path.join(twins, 'Über ü.stl'), 'b')
+    try {
+      const both = new LocalAdapter({ ...inPlace(), path: twins })
+      expect(await both.stat('Über ü.stl')).toBeNull()
+    } finally {
+      await rm(twins, { recursive: true, force: true })
+    }
   })
 })
