@@ -90,9 +90,11 @@ COPY LICENSES ./LICENSES
 # Local operators need the same recovery command when the last admin is locked out.
 COPY --from=build /app/scripts/issue-password-reset.mts ./scripts/issue-password-reset.mts
 
-COPY docker/entrypoint.sh docker/local-entrypoint.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/local-entrypoint.sh \
- && useradd --system --uid 10001 --create-home app \
+# An explicit mode rather than `chmod +x`, which keeps whatever read and write
+# bits the build machine's checkout had: a umask of 077 there would leave the
+# scripts unreadable to the `app` user that runs them.
+COPY --chmod=0755 docker/entrypoint.sh docker/local-entrypoint.sh /usr/local/bin/
+RUN useradd --system --uid 10001 --create-home app \
  && mkdir -p /data /libraries && chown -R app:app /data /libraries /app
 USER app
 
