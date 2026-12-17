@@ -13,6 +13,7 @@ import {
   formatEstimate,
   getSettings,
   hasCamera,
+  hasLight,
   closeness,
   closestFilaments,
   isLooseWish,
@@ -437,7 +438,11 @@ export default async function QueuePage({
           waiting: waitingRows.length,
           camera:
             canWatch && hasCamera(snapshot.protocol)
-              ? { hostId: snapshot.id, canStart: canStartCamera }
+              ? {
+                  hostId: snapshot.id,
+                  canStart: canStartCamera,
+                  canLight: canStartCamera && hasLight(snapshot.protocol),
+                }
               : null,
         }
       : null

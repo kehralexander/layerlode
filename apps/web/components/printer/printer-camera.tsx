@@ -6,6 +6,7 @@ import type { CameraLinks } from '@pb/core'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import { openCamera, turnCameraOn } from '@/app/(app)/printers/camera-actions'
+import { PrinterLight } from './printer-light'
 
 /** Fetch new links this long before the old ones expire. */
 const RENEW_BEFORE_MS = 30_000
@@ -34,12 +35,15 @@ export function PrinterCamera({
   hostId,
   printerName,
   canStart,
+  canLight = false,
   className,
 }: {
   hostId: string
   printerName: string
   /** May switch the camera on (it writes to the printer). */
   canStart: boolean
+  /** Has a chamber light this person may switch, shown beside the camera button. */
+  canLight?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -126,22 +130,26 @@ export function PrinterCamera({
       retry()
     })
 
+  const light = canLight && <PrinterLight hostId={hostId} />
+
   if (!open) {
     return (
-      <Button
-        variant="ghost"
-        size="sm"
-        className={cn('-ml-2 self-start', className)}
-        onClick={() => {
-          setSnapshots(/android/i.test(navigator.userAgent))
-          setProblem(null)
-          setLinks(null)
-          setOpen(true)
-        }}
-      >
-        <Video />
-        Show camera
-      </Button>
+      <div className={cn('-ml-2 flex flex-wrap items-center gap-x-1 self-start', className)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setSnapshots(/android/i.test(navigator.userAgent))
+            setProblem(null)
+            setLinks(null)
+            setOpen(true)
+          }}
+        >
+          <Video />
+          Show camera
+        </Button>
+        {light}
+      </div>
     )
   }
 
@@ -190,18 +198,20 @@ export function PrinterCamera({
           />
         )}
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2"
-        onClick={() => {
-          setOpen(false)
-          setLinks(null)
-        }}
-      >
-        <VideoOff />
-        Hide camera
-      </Button>
+      <div className="-ml-2 flex flex-wrap items-center gap-x-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setOpen(false)
+            setLinks(null)
+          }}
+        >
+          <VideoOff />
+          Hide camera
+        </Button>
+        {light}
+      </div>
     </div>
   )
 }

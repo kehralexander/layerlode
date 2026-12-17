@@ -30,7 +30,7 @@ export interface PrinterFooter {
   matching: number
   waiting: number
   /** Its camera, when it has one and this person may watch it. */
-  camera: { hostId: string; canStart: boolean } | null
+  camera: { hostId: string; canStart: boolean; canLight: boolean } | null
 }
 
 /**
@@ -230,6 +230,7 @@ export function PrintingNow({
             hostId={printer.camera.hostId}
             printerName={live?.printerName ?? 'Printer'}
             canStart={printer.camera.canStart}
+            canLight={printer.camera.canLight}
             className="max-w-xl py-1"
           />
         </div>

@@ -12,6 +12,7 @@ import {
   listRequests,
   getSettings,
   hasCamera,
+  hasLight,
   heldForRequester,
   loadNextHints,
   matchLibraryFile,
@@ -188,7 +189,14 @@ export default async function PrintersPage({
               hostId={host.id}
               name={host.name}
               canChangeSpools={canChangeSpools && host.protocol === 'kx-bridge'}
-              camera={canWatch && hasCamera(host.protocol) ? { canStart: canStartCamera } : null}
+              camera={
+                canWatch && hasCamera(host.protocol)
+                  ? {
+                      canStart: canStartCamera,
+                      canLight: canStartCamera && hasLight(host.protocol),
+                    }
+                  : null
+              }
               spools={spools}
               status={statuses[index]!}
               file={files[index] ?? null}
@@ -247,7 +255,7 @@ function PrinterCard({
   hostId: string
   name: string
   /** Its camera, when it has one and this person may watch it. */
-  camera: { canStart: boolean } | null
+  camera: { canStart: boolean; canLight: boolean } | null
   /** A KX-Bridge printer, Spoolman configured, and someone allowed to. */
   canChangeSpools: boolean
   spools: Map<number, SpoolmanSpool>
@@ -362,7 +370,14 @@ function PrinterCard({
         </p>
       )}
 
-      {camera && <PrinterCamera hostId={hostId} printerName={name} canStart={camera.canStart} />}
+      {camera && (
+        <PrinterCamera
+          hostId={hostId}
+          printerName={name}
+          canStart={camera.canStart}
+          canLight={camera.canLight}
+        />
+      )}
     </Card>
   )
 }

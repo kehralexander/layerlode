@@ -7,6 +7,8 @@ import {
   fetchCameraSnapshot,
   multipartBoundary,
   openCameraStream,
+  readPrinterLight,
+  setPrinterLight,
   startPrinterCamera,
 } from './printer-camera'
 
@@ -221,5 +223,50 @@ describe('startPrinterCamera', () => {
       ok: false,
       error: 'The printer rejected the API key.',
     })
+  })
+})
+
+describe('the chamber light', () => {
+  it('switches the light through the bridge with the API key', async () => {
+    const { fetchImpl, calls } = fakeFetch(() => Response.json({ result: 'ok' }))
+    expect(await setPrinterLight(kobra, false, fetchImpl)).toEqual({ ok: true })
+    expect(calls.map(({ url, init }) => [url, init?.method, init?.body])).toEqual([
+      ['http://kx-bridge:7125/api/light', 'POST', JSON.stringify({ on: false })],
+    ])
+    expect(new Headers(calls[0]!.init?.headers).get('x-api-key')).toBe('secret-key')
+  })
+
+  it('says why the light could not be switched', async () => {
+    const rejected = fakeFetch(() => new Response('', { status: 403 }))
+    expect(await setPrinterLight(kobra, true, rejected.fetchImpl)).toEqual({
+      ok: false,
+      error: 'The printer rejected the API key.',
+    })
+    const gone = fakeFetch(refused('ECONNREFUSED'))
+    expect(await setPrinterLight(kobra, true, gone.fetchImpl)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('refused the connection'),
+    })
+  })
+
+  it.each([
+    ['on', () => Response.json({ light_on: true, light_brightness: 80 }), true],
+    ['off', () => Response.json({ light_on: false }), false],
+    // An older bridge without the field: unknown, not off.
+    ['not reported', () => Response.json({ print_state: 'standby' }), null],
+    ['an error page', () => new Response('<html></html>', { status: 500 }), null],
+    ['unreachable', refused('ECONNREFUSED'), null],
+  ])('reads the light as %s', async (_case, reply, expected) => {
+    const { fetchImpl, calls } = fakeFetch(reply)
+    expect(await readPrinterLight(kobra, fetchImpl)).toBe(expected)
+    expect(calls[0]!.url).toBe('http://kx-bridge:7125/api/state')
+  })
+
+  it('leaves hosts without a light alone', async () => {
+    const { fetchImpl, calls } = fakeFetch(() => Response.json({ light_on: true }))
+    const moonraker = { ...kobra, protocol: 'moonraker' as const }
+    expect(await readPrinterLight(moonraker, fetchImpl)).toBeNull()
+    expect((await setPrinterLight(moonraker, true, fetchImpl)).ok).toBe(false)
+    expect(calls).toEqual([])
   })
 })

@@ -261,6 +261,13 @@ stop also suppresses its automatic start for the rest of the print. To have
 the camera on whenever the printer prints, set `camera_on_print` in
 KX-Bridge's settings.
 
+**Chamber light.** Beside _Show camera_, members and admins also get _Turn
+light on_ / _Turn light off_, so a camera in a dark room has something to show.
+PrintBench reads the light's state from the bridge (`GET /api/state`) when the
+card is shown, switches it with `POST /api/light` at the brightness last set on
+the printer, and records each switch in the audit log. A bridge that does not
+report the light gets no control.
+
 **Keep the bridge private.** KX-Bridge has no authentication on any endpoint,
 the camera included, and the same port can start prints. Do not publish its
 port (7125 by default) to the internet or an untrusted network. PrintBench only

@@ -106,6 +106,7 @@ export const AUDIT_ACTIONS = {
   'printer.deleted': 'Removed a printer',
   'printer.spool_changed': 'Changed a spool in a printer',
   'printer.camera_started': 'Turned on a printer’s camera',
+  'printer.light_switched': 'Switched a printer’s light on or off',
 
   'settings.updated': 'Changed settings',
   'settings.reset': 'Reset a setting',

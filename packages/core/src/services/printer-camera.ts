@@ -1,5 +1,6 @@
 /**
- * A printer's camera: where it is, how to read it, how to switch it on.
+ * A printer's camera: where it is, how to read it, how to switch it on, and
+ * the chamber light that decides whether there is anything to see.
  *
  * Only KX-Bridge for now. It serves its printer's camera as MJPEG at
  * /api/camera/stream and the newest frame as a JPEG at /api/camera/snapshot,
@@ -191,6 +192,73 @@ export async function startPrinterCamera(
     const response = await fetchImpl(start, {
       method: 'POST',
       headers: headersFor(host),
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!response.ok) return { ok: false, error: await describeHttpError(response) }
+    void response.body?.cancel().catch(() => undefined)
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: describeNetworkError(error, host.endpoint) }
+  }
+}
+
+/** Whether PrintBench can switch this kind of host's chamber light. */
+export function hasLight(protocol: PrintHostProtocol): boolean {
+  return protocol === 'kx-bridge'
+}
+
+/** A status page polls this; the light control should not hold the page up. */
+const LIGHT_TIMEOUT_MS = 5_000
+
+/**
+ * Whether the chamber light is on, as KX-Bridge last heard from the printer
+ * (`light_on` in GET /api/state). Null when it cannot tell: another kind of
+ * host, a bridge that does not answer, or one too old to report the light.
+ */
+export async function readPrinterLight(
+  host: PrintHostConfig,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean | null> {
+  if (!hasLight(host.protocol) || !isValidEndpoint(host.endpoint)) return null
+  try {
+    const response = await fetchImpl(`${baseUrl(host.endpoint)}/api/state`, {
+      headers: { ...headersFor(host), accept: 'application/json' },
+      signal: AbortSignal.timeout(LIGHT_TIMEOUT_MS),
+      cache: 'no-store',
+    })
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined)
+      return null
+    }
+    const state = (await response.json()) as unknown
+    const on =
+      state && typeof state === 'object' ? (state as Record<string, unknown>).light_on : undefined
+    return typeof on === 'boolean' ? on : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Switches the chamber light on or off.
+ *
+ * Unlike the camera, off is fine: the light only matters to whoever is
+ * looking, and nothing else on the bridge depends on it. No brightness is
+ * sent, so the bridge keeps the one last set on the printer or its own page.
+ */
+export async function setPrinterLight(
+  host: PrintHostConfig,
+  on: boolean,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!hasLight(host.protocol) || !isValidEndpoint(host.endpoint)) {
+    return { ok: false, error: `${host.name} has no light PrintBench can switch.` }
+  }
+  try {
+    const response = await fetchImpl(`${baseUrl(host.endpoint)}/api/light`, {
+      method: 'POST',
+      headers: { ...headersFor(host), 'content-type': 'application/json' },
+      body: JSON.stringify({ on }),
       signal: AbortSignal.timeout(15_000),
     })
     if (!response.ok) return { ok: false, error: await describeHttpError(response) }

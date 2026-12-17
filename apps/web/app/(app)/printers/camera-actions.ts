@@ -5,6 +5,8 @@ import {
   can,
   cameraEndpoints,
   decryptSecret,
+  readPrinterLight,
+  setPrinterLight,
   signCameraLinks,
   startPrinterCamera,
   type CameraLinks,
@@ -23,6 +25,21 @@ async function findHost(hostId: string) {
     .where(eq(schema.printHosts.id, hostId))
     .limit(1)
   return host ?? null
+}
+
+function hostConfig(host: NonNullable<Awaited<ReturnType<typeof findHost>>>) {
+  return {
+    id: host.id,
+    name: host.name,
+    protocol: host.protocol,
+    endpoint: host.endpoint,
+    apiKey: decryptSecret(host.credentials),
+  }
+}
+
+/** Switching the light writes to the printer, so it needs what sending a print needs. */
+function mayUseLight(user: Awaited<ReturnType<typeof getSessionUser>>) {
+  return !!user && can(user, 'printhost:send') && can(user, 'printhost:camera')
 }
 
 /**
@@ -62,15 +79,46 @@ export async function turnCameraOn(
   const host = await findHost(hostId)
   if (!host) return { ok: false, error: 'That printer is gone.' }
 
-  const result = await startPrinterCamera({
-    id: host.id,
-    name: host.name,
-    protocol: host.protocol,
-    endpoint: host.endpoint,
-    apiKey: decryptSecret(host.credentials),
-  })
+  const result = await startPrinterCamera(hostConfig(host))
   if (!result.ok) return result
 
   await audit(user, 'printer.camera_started', { type: 'printer', id: host.id, label: host.name })
+  return { ok: true }
+}
+
+/**
+ * Whether a printer's chamber light is on; null when the printer cannot say,
+ * and the control is then left out.
+ */
+export async function readLight(hostId: string): Promise<boolean | null> {
+  if (!mayUseLight(await getSessionUser())) return null
+  const host = await findHost(hostId)
+  if (!host) return null
+  return readPrinterLight(hostConfig(host))
+}
+
+/**
+ * Switches a printer's chamber light, mostly so the camera has something to
+ * show in a dark room.
+ */
+export async function switchLight(
+  hostId: string,
+  on: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getSessionUser()
+  if (!user || !mayUseLight(user)) return { ok: false, error: 'Not permitted.' }
+
+  const host = await findHost(hostId)
+  if (!host) return { ok: false, error: 'That printer is gone.' }
+
+  const result = await setPrinterLight(hostConfig(host), on === true)
+  if (!result.ok) return result
+
+  await audit(
+    user,
+    'printer.light_switched',
+    { type: 'printer', id: host.id, label: host.name },
+    { on: on === true },
+  )
   return { ok: true }
 }
