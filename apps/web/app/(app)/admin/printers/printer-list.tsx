@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { CheckCircle2, Loader2, Pencil, Plug, Plus, Printer, Trash2, XCircle } from 'lucide-react'
-import type { PrintHostProtocol } from '@pb/core'
+import type { PlateCheck, PrintHostProtocol } from '@pb/core'
 import type { HostSlicing } from '@pb/db'
 import { formatMoney } from '@pb/core/pricing'
 import { Button } from '@/components/ui/button'
@@ -36,7 +36,15 @@ export interface PrintHostView {
   hourlyRate: number | null
   printerModel: string | null
   slicing: HostSlicing | null
+  plateCheck: PlateCheck
 }
+
+/** When a start asks whether the plate is clear. */
+const PLATE_CHECK_OPTIONS: { value: PlateCheck; label: string }[] = [
+  { value: 'used', label: 'When it has printed since the plate was cleared' },
+  { value: 'always', label: 'Before every print' },
+  { value: 'never', label: 'Never' },
+]
 
 /** A machine profile the worker's slicer has, for print-time slicing. */
 export interface MachineOption {
@@ -290,6 +298,7 @@ function PrinterForm({
   const [clearKey, setClearKey] = useState(false)
   const [watts, setWatts] = useState(host?.watts?.toString() ?? '')
   const [hourlyRate, setHourlyRate] = useState(host?.hourlyRate?.toString() ?? '')
+  const [plateCheck, setPlateCheck] = useState<PlateCheck>(host?.plateCheck ?? 'used')
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -319,6 +328,7 @@ function PrinterForm({
       watts: parsedWatts,
       hourlyRate: parsedRate,
       printerModel: printerModel.trim() || null,
+      plateCheck,
       // Without a catalogue the form cannot show the setting, so it leaves it alone.
       ...(machines && { slicing: machine ? { machine, process, filament } : null }),
     }
@@ -384,6 +394,24 @@ function PrinterForm({
             autoComplete="new-password"
             placeholder={host?.hasApiKey ? '••••••••' : ''}
           />
+        </Field>
+
+        <Field
+          label="Ask whether the plate is clear"
+          htmlFor="host-plate-check"
+          hint="Before starting a print, so it does not print onto the last one. Choose every print for a printer that is often started or cleared at the machine."
+        >
+          <Select
+            id="host-plate-check"
+            value={plateCheck}
+            onChange={(e) => setPlateCheck(e.target.value as PlateCheck)}
+          >
+            {PLATE_CHECK_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
         </Field>
       </div>
 

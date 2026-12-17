@@ -6,7 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { SlotAssignment } from '@pb/core'
-import { listPrintHosts, sendFileToPrinter, type SlotChoice } from './send-actions'
+import { PlateConfirm } from '@/components/printer/plate-confirm'
+import {
+  listPrintHosts,
+  sendFileToPrinter,
+  type PlateQuestion,
+  type SlotChoice,
+} from './send-actions'
 import { SlotChooser } from './slot-chooser'
 
 /**
@@ -35,15 +41,33 @@ export function SendToPrinter({
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
   const [pending, startTransition] = useTransition()
   const [choosing, setChoosing] = useState<{ hostId: string; choice: SlotChoice } | null>(null)
+  const [plate, setPlate] = useState<PlateQuestion | null>(null)
+  // Said for this printer in this send, so the slot choice after it does not ask again.
+  const [plateClearOn, setPlateClearOn] = useState<string | null>(null)
 
-  function send(hostId: string, slots?: SlotAssignment[]) {
+  function send(
+    hostId: string,
+    {
+      slots,
+      plateClear = slots !== undefined && plateClearOn === hostId,
+      start = startPrint,
+    }: { slots?: SlotAssignment[]; plateClear?: boolean; start?: boolean } = {},
+  ) {
     setStatus(null)
+    if (plateClear) setPlateClearOn(hostId)
     startTransition(async () => {
-      const result = await sendFileToPrinter(fileId, hostId, startPrint, { slots })
+      const result = await sendFileToPrinter(fileId, hostId, start, { slots, plateClear })
+      if (!result.ok && result.plate) {
+        setPlate(result.plate)
+        return
+      }
+      setPlate(null)
       if (!result.ok && result.choose) {
         setChoosing({ hostId, choice: result.choose })
         return
       }
+      // Done, either way: the next send asks about the plate afresh.
+      setPlateClearOn(null)
       setChoosing(null)
       setStatus(result.ok ? { ok: true, text: result.message } : { ok: false, text: result.error })
     })
@@ -56,6 +80,8 @@ export function SendToPrinter({
         // The result of the last send is stale the moment it is reopened.
         setStatus(null)
         setChoosing(null)
+        setPlate(null)
+        setPlateClearOn(null)
         if (loaded) return
         void listPrintHosts().then((found) => {
           setHosts(found)
@@ -76,13 +102,23 @@ export function SendToPrinter({
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent className={choosing ? 'w-80 p-1' : 'w-72 p-1'}>
-        {choosing ? (
+      <PopoverContent className={plate ? 'w-96 p-1' : choosing ? 'w-80 p-1' : 'w-72 p-1'}>
+        {plate ? (
+          <div className="p-2">
+            <PlateConfirm
+              question={plate}
+              pending={pending}
+              onConfirm={() => send(plate.hostId, { plateClear: true })}
+              onUploadOnly={() => send(plate.hostId, { start: false })}
+              onCancel={() => setPlate(null)}
+            />
+          </div>
+        ) : choosing ? (
           <div className="p-2">
             <SlotChooser
               choice={choosing.choice}
               pending={pending}
-              onStart={(slots) => send(choosing.hostId, slots)}
+              onStart={(slots) => send(choosing.hostId, { slots })}
               onCancel={() => setChoosing(null)}
             />
           </div>

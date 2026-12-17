@@ -4,12 +4,16 @@ import { eq } from 'drizzle-orm'
 import {
   PolicyError,
   assertCan,
+  can,
   canSendToPrinter,
   createStorageAdapter,
   decryptSecret,
   describeSlot,
   gcodePaints,
   getSliceStore,
+  hasCamera,
+  hasLight,
+  plateBeforeStart,
   sameModel,
   planSlots,
   readKxSlots,
@@ -17,6 +21,8 @@ import {
   sendToPrinter,
   startOnKxBridge,
   type FilamentSlot,
+  type PlateAnswer,
+  type PlateState,
   type PrintHostConfig,
   type SendResult as HostSendResult,
   type SlotAssignment,
@@ -38,8 +44,35 @@ export interface SlotChoice {
   slots: FilamentSlot[]
 }
 
+/**
+ * Asked for instead of starting, when nobody has said the printer's plate is
+ * clear since it last printed. Answered by sending again with `plateClear`.
+ */
+export interface PlateQuestion {
+  hostId: string
+  printerName: string
+  /** What is known about the plate, and since when (ISO), to say why it asks. */
+  state: PlateState
+  since: string | null
+  /** This printer asks before every start, whatever is known. */
+  always: boolean
+  /** Its camera, when it has one and this person may watch it, to look at the plate. */
+  camera: { canStart: boolean; canLight: boolean } | null
+}
+
 export type SendResult =
-  { ok: true; message: string } | { ok: false; error: string; choose?: SlotChoice }
+  | { ok: true; message: string }
+  | { ok: false; error: string; choose?: SlotChoice; plate?: PlateQuestion }
+
+/** What the send options carry, wherever the send started. */
+export interface SendOptions {
+  /** Slots picked by hand, after a SlotChoice. */
+  slots?: SlotAssignment[]
+  /** What the queue request asks for, per tool, to pick the slots by. */
+  wanted?: readonly ToolWish[] | WantedFilament | null
+  /** The person starting it says the plate is clear, after a PlateQuestion. */
+  plateClear?: boolean
+}
 
 /**
  * A sliced file is tens of megabytes at worst. Anything larger is not gcode,
@@ -79,12 +112,7 @@ export async function sendFileToPrinter(
   fileId: string,
   hostId: string,
   startPrint: boolean,
-  options: {
-    /** Slots picked by hand, after a SlotChoice. */
-    slots?: SlotAssignment[]
-    /** What the queue request asks for, per tool, to pick the slots by. */
-    wanted?: readonly ToolWish[] | WantedFilament | null
-  } = {},
+  options: SendOptions = {},
 ): Promise<SendResult> {
   try {
     const user = await requireUser()
@@ -165,10 +193,7 @@ export async function sendSliceToPrinter(
   sliceId: string,
   hostId: string,
   startPrint: boolean,
-  options: {
-    slots?: SlotAssignment[]
-    wanted?: readonly ToolWish[] | WantedFilament | null
-  } = {},
+  options: SendOptions = {},
 ): Promise<SendResult> {
   try {
     const user = await requireUser()
@@ -221,12 +246,36 @@ async function deliver(
   host: typeof schema.printHosts.$inferSelect,
   { filename, data }: { filename: string; data: Uint8Array<ArrayBuffer> },
   startPrint: boolean,
-  options: {
-    slots?: SlotAssignment[]
-    wanted?: readonly ToolWish[] | WantedFilament | null
-  },
+  options: SendOptions,
   target: { type: string; id: string; label: string },
 ): Promise<SendResult> {
+  /*
+   * Before anything reaches the printer: a start onto a plate that still has
+   * the last print on it ruins both, and can damage the printer. Every start,
+   * from a model, a slice or the queue, comes through here.
+   */
+  if (startPrint) {
+    const plate = await plateBeforeStart(getDb(), host.id, {
+      userId: user.id,
+      clear: options.plateClear === true,
+    })
+    if (!plate.go) {
+      return {
+        ok: false,
+        error: `Is the plate on ${host.name} clear?`,
+        plate: plateQuestion(user, host, plate),
+      }
+    }
+    if (plate.cleared) {
+      await audit(
+        user,
+        'printer.plate_cleared',
+        { type: 'printer', id: host.id, label: host.name },
+        { startingPrint: filename },
+      )
+    }
+  }
+
   const config: PrintHostConfig = {
     id: host.id,
     name: host.name,
@@ -265,6 +314,28 @@ async function deliver(
   }
 }
 
+function plateQuestion(
+  user: Awaited<ReturnType<typeof requireUser>>,
+  host: typeof schema.printHosts.$inferSelect,
+  plate: Extract<PlateAnswer, { go: false }>,
+): PlateQuestion {
+  const actor = { id: user.id, role: user.role ?? null, banned: user.banned ?? false }
+  return {
+    hostId: host.id,
+    printerName: host.name,
+    state: plate.state,
+    since: plate.since?.toISOString() ?? null,
+    always: plate.always,
+    camera:
+      hasCamera(host.protocol) && can(actor, 'printhost:camera')
+        ? {
+            canStart: can(actor, 'printhost:send'),
+            canLight: can(actor, 'printhost:send') && hasLight(host.protocol),
+          }
+        : null,
+  }
+}
+
 /**
  * KX-Bridge: start on named slots rather than let the bridge guess and then
  * ask in its own page. Slots picked by hand are used as given; otherwise they
@@ -273,7 +344,7 @@ async function deliver(
 async function startOnSlots(
   host: PrintHostConfig,
   file: { filename: string; data: Uint8Array<ArrayBuffer> },
-  options: { slots?: SlotAssignment[]; wanted?: readonly ToolWish[] | WantedFilament | null },
+  options: SendOptions,
 ): Promise<
   { result: HostSendResult; startedOn: string | null } | { error: string; choose: SlotChoice }
 > {

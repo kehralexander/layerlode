@@ -8,7 +8,8 @@ import { Field } from '@/components/ui/field'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select } from '@/components/ui/select'
 import type { SlotAssignment } from '@pb/core'
-import type { SlotChoice } from '../models/[publicId]/send-actions'
+import { PlateConfirm } from '@/components/printer/plate-confirm'
+import type { PlateQuestion, SlotChoice } from '../models/[publicId]/send-actions'
 import { SlotChooser } from '../models/[publicId]/slot-chooser'
 import {
   sendRequestToPrinter,
@@ -25,7 +26,8 @@ type Step =
   | { kind: 'pick' }
   | { kind: 'profile'; target: SendTarget }
   | { kind: 'slicing'; target: SendTarget; sliceId: string }
-  | { kind: 'choosing'; target: SendTarget; choice: SlotChoice }
+  | { kind: 'choosing'; target: SendTarget; choice: SlotChoice; plateClear: boolean }
+  | { kind: 'plate'; target: SendTarget; question: PlateQuestion }
 
 /**
  * Sends the request's file to a printer and starts it, from the queue row, so
@@ -38,8 +40,9 @@ type Step =
  *
  * Always a confirming step — it starts a printer — and the printer list says
  * which ones were busy at the worker's last look; the server asks the printer
- * again before sending. A KX-Bridge printer that cannot tell which slot to
- * print from asks here, with its best guess picked.
+ * again before sending. A printer whose plate nobody has cleared since it last
+ * printed asks about that first; a KX-Bridge printer that cannot tell which
+ * slot to print from asks here, with its best guess picked.
  */
 export function SendButton({
   request,
@@ -86,15 +89,20 @@ export function SendButton({
       : null
   const filename = (request.filename ?? '').split('/').pop()
 
-  function send(target: SendTarget, slots?: SlotAssignment[]) {
+  function send(target: SendTarget, slots?: SlotAssignment[], plateClear = false) {
     onError(null)
     setMessage(null)
     setProblem(null)
     startTransition(async () => {
-      const result = await sendRequestToPrinter(request.id, target.id, slots)
+      const result = await sendRequestToPrinter(request.id, target.id, slots, plateClear)
       if (!result.ok) {
+        if (result.plate) {
+          setStep({ kind: 'plate', target, question: result.plate })
+          return
+        }
         if (result.choose) {
-          setStep({ kind: 'choosing', target, choice: result.choose })
+          // Said once for this start: picking slots after it does not ask again.
+          setStep({ kind: 'choosing', target, choice: result.choose, plateClear })
           return
         }
         onError(result.error)
@@ -202,12 +210,23 @@ export function SendButton({
           </Button>
         </PopoverTrigger>
       )}
-      <PopoverContent className={step.kind === 'choosing' ? 'w-80 p-3' : 'w-72 p-3'}>
-        {step.kind === 'choosing' ? (
+      <PopoverContent
+        className={
+          step.kind === 'plate' ? 'w-96 p-3' : step.kind === 'choosing' ? 'w-80 p-3' : 'w-72 p-3'
+        }
+      >
+        {step.kind === 'plate' ? (
+          <PlateConfirm
+            question={step.question}
+            pending={pending}
+            onConfirm={() => send(step.target, undefined, true)}
+            onCancel={() => setStep({ kind: 'pick' })}
+          />
+        ) : step.kind === 'choosing' ? (
           <SlotChooser
             choice={step.choice}
             pending={pending}
-            onStart={(slots) => send(step.target, slots)}
+            onStart={(slots) => send(step.target, slots, step.plateClear)}
             onCancel={() => setStep({ kind: 'pick' })}
           />
         ) : step.kind === 'slicing' ? (

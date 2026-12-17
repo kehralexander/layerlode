@@ -36,6 +36,7 @@ export function PrinterCamera({
   printerName,
   canStart,
   canLight = false,
+  startOpen = false,
   className,
 }: {
   hostId: string
@@ -44,11 +45,17 @@ export function PrinterCamera({
   canStart: boolean
   /** Has a chamber light this person may switch, shown beside the camera button. */
   canLight?: boolean
+  /** Connect straight away, where looking is the point, as before starting a print. */
+  startOpen?: boolean
   className?: string
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
   const [links, setLinks] = useState<CameraLinks | null>(null)
-  const [snapshots, setSnapshots] = useState(false)
+  // Opened without the button (only ever in the browser, after a click), so
+  // the Android check the button makes is made here.
+  const [snapshots, setSnapshots] = useState(
+    () => startOpen && typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent),
+  )
   const [problem, setProblem] = useState<Problem | null>(null)
   const [visible, setVisible] = useState(true)
   const [starting, startTransition] = useTransition()

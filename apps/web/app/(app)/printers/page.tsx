@@ -19,6 +19,7 @@ import {
   spoolmanSpoolLink,
   type FilamentSlot,
   type LoadNextHint,
+  type PlateState,
   type PrinterStatus,
   type SpoolmanSpool,
 } from '@pb/core'
@@ -45,6 +46,7 @@ import { readPrintersLive } from '@/lib/printer-live'
 import { pickSort } from '@/lib/sort'
 import { ChangeSpool } from '@/components/printer/change-spool'
 import { PrinterCamera } from '@/components/printer/printer-camera'
+import { PlateStatus } from '@/components/printer/plate-status'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Printer status' }
@@ -85,6 +87,8 @@ export default async function PrintersPage({
   // Watching is its own permission: a live view of the room, not of a model.
   const canWatch = can(user, 'printhost:camera')
   const canStartCamera = can(user, 'printhost:send')
+  // Saying the plate is clear is what lets the next start go ahead, so it takes what a start takes.
+  const canClearPlate = can(user, 'printhost:send')
   const db = getDb()
   const hosts = await db.select().from(schema.printHosts).orderBy(schema.printHosts.name)
 
@@ -204,6 +208,15 @@ export default async function PrintersPage({
               doneAt={doneAt[index] ?? null}
               ageSec={readings[index]!.ageSec}
               hint={hints.get(host.id) ?? null}
+              plate={
+                host.plateCheck === 'never'
+                  ? null
+                  : {
+                      state: host.plateState,
+                      since: host.plateChangedAt?.toISOString() ?? null,
+                      canClear: canClearPlate,
+                    }
+              }
             />
           )
         })}
@@ -251,6 +264,7 @@ function PrinterCard({
   doneAt,
   ageSec,
   hint,
+  plate,
 }: {
   hostId: string
   name: string
@@ -268,6 +282,8 @@ function PrinterCard({
   ageSec: number
   /** What it could start next from the queue, when it is idle. */
   hint: LoadNextHint | null
+  /** What is known about its plate; null for a printer that never asks about it. */
+  plate: { state: PlateState; since: string | null; canClear: boolean } | null
 }) {
   const state = printerState(status.state)
   // Finished and cancelled still name the last job; idle has nothing to show.
@@ -344,6 +360,16 @@ function PrinterCard({
           ageSec={ageSec}
           ticking={status.state === 'printing'}
           label={`${name} progress`}
+        />
+      )}
+
+      {plate && status.state !== 'offline' && (
+        <PlateStatus
+          hostId={hostId}
+          state={plate.state}
+          since={plate.since}
+          busy={status.busy}
+          canClear={plate.canClear}
         />
       )}
 

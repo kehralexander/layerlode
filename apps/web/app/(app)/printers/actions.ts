@@ -11,6 +11,7 @@ import {
   describeSpoolmanSpool,
   listSpoolmanLocations,
   listSpoolmanSpools,
+  markPlateCleared,
   readKxSpoolMap,
   spoolmanEnabled,
   type PrintHostConfig,
@@ -246,5 +247,33 @@ function unknownSpool(id: number): Omit<SpoolOption, 'inSlot'> {
     remainingG: null,
     location: null,
     wantedBy: 0,
+  }
+}
+
+/**
+ * Someone cleared the plate at the printer. Needs what starting a print
+ * needs: this is what lets the next start go ahead without asking.
+ */
+export async function clearPlate(
+  hostId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const user = await actor()
+    if (!/^[0-9a-f-]{36}$/i.test(hostId)) return { ok: false, error: 'That printer is gone.' }
+    const [host] = await getDb()
+      .select({ name: schema.printHosts.name })
+      .from(schema.printHosts)
+      .where(eq(schema.printHosts.id, hostId))
+      .limit(1)
+    if (!host || !(await markPlateCleared(getDb(), hostId, user.id))) {
+      return { ok: false, error: 'That printer is gone.' }
+    }
+    await audit(user, 'printer.plate_cleared', { type: 'printer', id: hostId, label: host.name })
+    revalidatePath('/printers')
+    revalidatePath('/queue')
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof PolicyError) return { ok: false, error: 'Not permitted.' }
+    return { ok: false, error: 'Could not mark the plate clear.' }
   }
 }

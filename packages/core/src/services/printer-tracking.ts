@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import type { Database } from '@pb/db'
+import { markPlateUsed } from './plate'
 import { logPrint } from './print-service'
 import type { PrinterStatus } from './printer-status'
 import type { PrintHostProtocol } from './print-hosts'
@@ -19,6 +20,8 @@ import { sliceSourceByRemoteName } from '../slicing/slice-service'
  *   not busy, open job         → the job ends: logged in the print history, and
  *                                its request counts a print or goes back to waiting
  *   offline                    → nothing; an unreachable printer has not stopped
+ *
+ * A job starting or ending also marks the printer's plate used (core/plate).
  *
  * A printer that only goes quiet — idle, without saying complete, cancelled
  * or failed — ends its job once it has stayed quiet for `QUIET_END_MS`. The
@@ -235,6 +238,9 @@ async function startJob(
             ${status.progress ?? null}, ${roundOrNull(status.elapsedSec)},
             date_trunc('milliseconds', ${startedAt}::timestamptz))
     RETURNING id`)
+  // Stamped when it was seen, not when the printer says it began: a plate
+  // cleared just before this start must not count as cleared after it.
+  await markPlateUsed(db, host.id, now)
   if (file) await attachRequest(db, inserted.rows[0]!.id)
 }
 
@@ -398,6 +404,8 @@ async function finishJob(
     SET status = ${outcome}, finished_at = ${now}, progress = ${progress},
         print_sec = ${roundOrNull(printSec)}, print_run_id = ${printRunId}
     WHERE id = ${job.id}`)
+  // Whatever the outcome: a cancelled or failed print leaves something behind too.
+  await markPlateUsed(db, host.id, now)
 }
 
 function jobNote(

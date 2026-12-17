@@ -285,6 +285,8 @@ export async function sendRequestToPrinter(
   hostId: string,
   /** Slots picked by hand, when a KX-Bridge send asked for them. */
   slots?: SlotAssignment[],
+  /** The person starting it says the plate is clear, when the send asked. */
+  plateClear?: boolean,
 ): Promise<SendResult> {
   try {
     const authorized = await authorize(requestId, 'run')
@@ -334,6 +336,7 @@ export async function sendRequestToPrinter(
       slots,
       // Each tool by the request's filament for it.
       wanted: request.filaments,
+      plateClear,
     }
     const sent = request.slice
       ? await sendSliceToPrinter(request.slice.id, host.id, true, options)

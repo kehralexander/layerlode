@@ -87,6 +87,21 @@ export const printHostProtocol = pgEnum('print_host_protocol', [
 ])
 
 /**
+ * What is on a printer's build plate, as far as PrintBench can tell. It cannot
+ * see the plate: `used` comes from the printer watch seeing a job, `clear` only
+ * from a person saying so, and `unknown` is a printer nobody has said anything
+ * about yet, which counts as used.
+ */
+export const plateState = pgEnum('plate_state', ['clear', 'used', 'unknown'])
+
+/**
+ * When starting a print on a printer asks first whether its plate is clear:
+ * while it is not known to be (`used`), before every start (`always`, for a
+ * printer that is often started or cleared at the machine), or `never`.
+ */
+export const plateCheck = pgEnum('plate_check', ['used', 'always', 'never'])
+
+/**
  * Where a print-time slice is. `failed` is final: a slicer that refused a file
  * once refuses it again, so nothing retries it on its own.
  */

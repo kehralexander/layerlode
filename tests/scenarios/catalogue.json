@@ -466,6 +466,14 @@
       "source": "guide/slicers-and-printers.md"
     },
     {
+      "id": "PRINTER-005",
+      "title": "A print does not start on a printer whose plate nobody has cleared since it last printed, until I say it is clear",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/slicers-and-printers.md"
+    },
+    {
       "id": "QUEUE-001",
       "title": "I request a print and a member works through the queue",
       "persona": "viewer",

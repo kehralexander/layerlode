@@ -1,4 +1,5 @@
 // @contract core/printer-tracking
+// @covers PRINTER-005
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -16,6 +17,7 @@ import {
   unmatchedJobs,
 } from './printer-tracking'
 import { printOutcomeStats } from './print-outcomes'
+import { plateBeforeStart } from './plate'
 import {
   dismissReview,
   readPrintPhoto,
@@ -46,6 +48,7 @@ const LIB = '7dab1000-0000-4000-8000-000000000001'
 const MODEL = '7dab1000-0000-4000-8000-000000000002'
 const HOST = '7dab1000-0000-4000-8000-000000000003'
 const printer = { id: HOST, name: 'Kobra X' }
+const USER = 'trk-plate-clearer'
 
 // A day ago, whole minutes: the manual paths stamp the real clock.
 const T0 = new Date(Math.floor(Date.now() / 60_000) * 60_000 - 86_400_000)
@@ -92,6 +95,9 @@ describe('printer tracking', { tags: ['integration'] }, () => {
       INSERT INTO libraries (id, name, kind, backend, path)
       VALUES (${LIB}, 'Tracking', 'managed', 'local', ${root})`)
     await db.execute(sql`
+      INSERT INTO "user" (id, name, email, email_verified)
+      VALUES (${USER}, 'Plate Clearer', 'plate-clearer@example.test', true)`)
+    await db.execute(sql`
       INSERT INTO models (id, library_id, path, name, slug, public_id)
       VALUES (${MODEL}, ${LIB}, 'Benchy', 'Benchy', 'benchy', 'trk-benchy')`)
     plateId = (
@@ -123,6 +129,7 @@ describe('printer tracking', { tags: ['integration'] }, () => {
     await db.execute(sql`DELETE FROM print_runs WHERE model_id = ${MODEL}`)
     await db.execute(sql`DELETE FROM print_hosts WHERE id = ${HOST}`)
     await db.execute(sql`DELETE FROM libraries WHERE id = ${LIB}`)
+    await db.execute(sql`DELETE FROM "user" WHERE id = ${USER}`)
   }
 
   const runs = async () =>
@@ -464,6 +471,59 @@ describe('printer tracking', { tags: ['integration'] }, () => {
     expect(benchy).toMatchObject({ total: 2, successes: 1, failures: 1, successRate: 0.5 })
     expect(benchy?.typicalFailureAt).toBeCloseTo(0.08)
     expect(stats.byFile.find((row) => row.label === 'benchy_plate.gcode · Benchy')?.total).toBe(2)
+  })
+
+  describe('the plate before a start', () => {
+    const ask = (clear = false, now?: Date) =>
+      plateBeforeStart(db, HOST, { userId: USER, clear }, now)
+    const setCheck = (check: 'used' | 'always' | 'never') =>
+      db.execute(sql`UPDATE print_hosts SET plate_check = ${check} WHERE id = ${HOST}`)
+
+    it('asks about a printer nobody has said anything about', async () => {
+      expect(await ask()).toMatchObject({ go: false, state: 'unknown', always: false })
+    })
+
+    it('asks again once a print has started on a cleared plate, until someone clears it', async () => {
+      expect(await ask(true, at(0))).toEqual({ go: true, cleared: true })
+      expect(await ask()).toEqual({ go: true, cleared: false })
+
+      await trackPrinter(db, printer, printing('benchy_plate.gcode', 0.1, 5), at(10))
+      expect(await ask()).toMatchObject({ go: false, state: 'used' })
+
+      // Cleared mid-print, wrongly: the end of the print makes it used again.
+      await ask(true, at(20))
+      await trackPrinter(db, printer, complete('benchy_plate.gcode', 60), at(65))
+      expect(await ask()).toMatchObject({ go: false, state: 'used', since: at(65) })
+
+      expect(await ask(true, at(70))).toEqual({ go: true, cleared: true })
+      expect(await ask()).toEqual({ go: true, cleared: false })
+    })
+
+    it('marks the plate used by a cancelled print, unless it was cleared while the printer went quiet', async () => {
+      await ask(true, at(0))
+      await trackPrinter(db, printer, printing('benchy_plate.gcode', 0.4, 30), at(30))
+      await trackPrinter(db, printer, idle, at(31))
+      await trackPrinter(db, printer, idle, at(35))
+      expect(await ask()).toMatchObject({ go: false, state: 'used' })
+
+      await trackPrinter(db, printer, printing('benchy_plate.gcode', 0.4, 30), at(100))
+      await trackPrinter(db, printer, idle, at(101))
+      // Taken off the plate after the cancel, before the job was closed.
+      await ask(true, at(102))
+      await trackPrinter(db, printer, idle, at(105))
+      expect(await ask()).toEqual({ go: true, cleared: false })
+    })
+
+    it('asks before every print, or never, when the printer is set to', async () => {
+      await ask(true, at(0))
+      await setCheck('always')
+      expect(await ask()).toMatchObject({ go: false, state: 'clear', always: true })
+      expect(await ask(true, at(1))).toEqual({ go: true, cleared: true })
+
+      await setCheck('never')
+      await trackPrinter(db, printer, printing('benchy_plate.gcode', 0.1, 5), at(10))
+      expect(await ask()).toEqual({ go: true, cleared: false })
+    })
   })
 
   it('judges a silent end by progress', () => {

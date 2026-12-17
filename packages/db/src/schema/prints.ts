@@ -11,7 +11,15 @@ import {
   uuid,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
-import { bedAdhesion, nozzleType, printHostProtocol, printStatus, sliceStatus } from './enums'
+import {
+  bedAdhesion,
+  nozzleType,
+  plateCheck,
+  plateState,
+  printHostProtocol,
+  printStatus,
+  sliceStatus,
+} from './enums'
 import { user } from './auth'
 
 /**
@@ -108,6 +116,17 @@ export const printHosts = pgTable('print_hosts', {
    */
   status: jsonb('status'),
   statusAt: timestamp('status_at', { withTimezone: true }),
+  /**
+   * Whether the build plate is clear, so a start does not print onto the last
+   * print. Set to used by the printer watch when a job starts or ends, and to
+   * clear only by a person; see core/services/plate.ts.
+   */
+  plateState: plateState('plate_state').notNull().default('unknown'),
+  /** When the plate state last changed; a watch reading older than this does not undo it. */
+  plateChangedAt: timestamp('plate_changed_at', { withTimezone: true }),
+  /** Who said the plate was clear, while it is; null when the printer watch set it. */
+  plateClearedBy: text('plate_cleared_by').references(() => user.id, { onDelete: 'set null' }),
+  plateCheck: plateCheck('plate_check').notNull().default('used'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

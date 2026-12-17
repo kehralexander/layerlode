@@ -10,8 +10,10 @@ import {
   fitsMachine,
   getSlicerCatalog,
   validateHostSlicing,
+  isPlateCheck,
   isValidEndpoint,
   probeHost,
+  type PlateCheck,
   type PrintHostProtocol,
 } from '@pb/core'
 import { requireUser } from '@pb/auth'
@@ -34,6 +36,8 @@ export interface PrintHostInput {
   printerModel?: string | null
   /** Slicer profiles for print-time slicing; null when it is not sliced for. */
   slicing?: HostSlicing | null
+  /** When a start asks whether the plate is clear; undefined leaves it alone. */
+  plateCheck?: PlateCheck
 }
 
 async function requireAdmin() {
@@ -64,10 +68,13 @@ function validate(input: PrintHostInput): string | null {
   ) {
     return 'The machine rate must be between 0 and 1,000 per hour.'
   }
+  if (input.plateCheck !== undefined && !isPlateCheck(input.plateCheck)) {
+    return 'Choose when to ask whether the plate is clear.'
+  }
   return null
 }
 
-/** The model and slicing columns, only for the fields the caller sent. */
+/** The model, slicing and plate-check columns, only for the fields the caller sent. */
 async function machine(input: PrintHostInput): Promise<string | Record<string, unknown>> {
   const out: Record<string, unknown> = {}
   if (input.slicing !== undefined) {
@@ -78,6 +85,7 @@ async function machine(input: PrintHostInput): Promise<string | Record<string, u
     out.slicing = input.slicing
   }
   if (input.printerModel !== undefined) out.printerModel = input.printerModel?.trim() || null
+  if (input.plateCheck !== undefined) out.plateCheck = input.plateCheck
   return out
 }
 
@@ -177,6 +185,7 @@ export async function updatePrintHost(id: string, input: PrintHostInput): Promis
         watts: input.watts,
         hourlyRate: input.hourlyRate,
         printerModel: input.printerModel,
+        plateCheck: input.plateCheck,
         slicing: input.slicing ? `${input.slicing.machine}` : input.slicing,
       },
     )

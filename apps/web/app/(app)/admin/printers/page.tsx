@@ -53,6 +53,7 @@ export default async function PrintersPage({
       hourlyRate: schema.printHosts.hourlyRate,
       printerModel: schema.printHosts.printerModel,
       slicing: schema.printHosts.slicing,
+      plateCheck: schema.printHosts.plateCheck,
     })
     .from(schema.printHosts)
     .orderBy(...order)
@@ -107,6 +108,7 @@ export default async function PrintersPage({
           hourlyRate: host.hourlyRate == null ? null : Number(host.hourlyRate),
           printerModel: host.printerModel,
           slicing: host.slicing,
+          plateCheck: host.plateCheck,
         }))}
       />
     </>
