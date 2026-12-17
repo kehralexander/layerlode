@@ -1,4 +1,4 @@
-// @covers UPDATE-001
+// @covers UPDATE-001 BULK-001
 // @contract web/activity
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sql } from 'drizzle-orm'
@@ -42,6 +42,9 @@ describe('the new-version notice', () => {
 const LIBRARY = 'ac710000-0000-4000-8000-000000000001'
 const MODEL = 'ac710000-0000-4000-8000-000000000002'
 const FILE = 'ac710000-0000-4000-8000-000000000003'
+const DESTINATION = 'ac710000-0000-4000-8000-000000000004'
+const SECOND_MODEL = 'ac710000-0000-4000-8000-000000000005'
+const BATCH = 'ac710000-0000-4000-8000-0000000000b1'
 
 describe('activity database snapshot', { tags: ['integration'] }, () => {
   let database: ReturnType<typeof createDb>
@@ -56,7 +59,7 @@ describe('activity database snapshot', { tags: ['integration'] }, () => {
     await queue.start()
   }, 120000)
   beforeEach(async () => {
-    await database.db.execute(sql`DELETE FROM libraries WHERE id = ${LIBRARY}`)
+    await database.db.execute(sql`DELETE FROM libraries WHERE id IN (${LIBRARY}, ${DESTINATION})`)
     await database.db.execute(sql`INSERT INTO libraries (id, name, kind, backend, path)
       VALUES (${LIBRARY}, 'Activity fixture', 'managed', 'local', '/fixtures/activity')`)
     await database.db.execute(sql`INSERT INTO models (id, library_id, path, name, slug, public_id)
@@ -67,7 +70,7 @@ describe('activity database snapshot', { tags: ['integration'] }, () => {
   })
   afterAll(async () => {
     for (const id of jobIds) await database.pool.query('DELETE FROM pgboss.job WHERE id = $1', [id])
-    await database.db.execute(sql`DELETE FROM libraries WHERE id = ${LIBRARY}`)
+    await database.db.execute(sql`DELETE FROM libraries WHERE id IN (${LIBRARY}, ${DESTINATION})`)
     await queue.stop()
     await database.pool.end()
   })
@@ -146,5 +149,82 @@ describe('activity database snapshot', { tags: ['integration'] }, () => {
     expect(
       (await readActivity(database.db, queueDb, true)).find((row) => row.id === id),
     ).toMatchObject({ state: 'failed', kind: 'scan', href: '/admin/libraries' })
+  })
+
+  /*
+   * A bulk move is one row however many models it holds, and a job that
+   * completed is not taken as a model that moved: the worker completes a move
+   * it declined, so arrival is read from where the model is now.
+   */
+  it('reports a bulk move as one row and a declined move as needing attention', async () => {
+    await database.db.execute(sql`INSERT INTO libraries (id, name, kind, backend, path)
+      VALUES (${DESTINATION}, 'Move fixture', 'managed', 'local', '/fixtures/move')`)
+    await database.db.execute(sql`INSERT INTO models (id, library_id, path, name, slug, public_id)
+      VALUES (${SECOND_MODEL}, ${LIBRARY}, 'second', 'Second', 'activity-second', 'activity-second')`)
+    const [first, second] = await Promise.all(
+      [MODEL, SECOND_MODEL].map(
+        async (modelId) =>
+          (await queue.send(
+            JOB.modelMove,
+            { modelId, destinationLibraryId: DESTINATION, batchId: BATCH },
+            { singletonKey: `move:${modelId}` },
+          ))!,
+      ),
+    )
+    jobIds.push(first!, second!)
+    const read = async (tracked: string[] = [], moves = true) =>
+      (await readActivity(database.db, queueDb, false, tracked, moves)).filter(
+        (row) => row.kind === 'move',
+      )
+    const setJob = (id: string, state: string, completed = false) =>
+      database.pool.query(
+        `UPDATE pgboss.job SET state = $2, started_on = now(),
+           completed_on = CASE WHEN $3 THEN now() ELSE NULL END WHERE id = $1`,
+        [id, state, completed],
+      )
+
+    expect(await read()).toEqual([
+      expect.objectContaining({ id: BATCH, state: 'queued', count: 2, href: '/models' }),
+    ])
+    // Scoped like operations: someone who cannot move models is not told of moves.
+    expect(await read([], false)).toEqual([])
+
+    await setJob(first!, 'active')
+    expect(await read()).toEqual([expect.objectContaining({ state: 'running' })])
+
+    await setJob(first!, 'completed', true)
+    await database.db.execute(
+      sql`UPDATE models SET library_id = ${DESTINATION} WHERE id = ${MODEL}`,
+    )
+    expect(await read()).toEqual([
+      expect.objectContaining({ state: 'running', label: expect.stringContaining('1 done') }),
+    ])
+
+    // Completed, but the model never left: the worker declined it.
+    await setJob(second!, 'completed', true)
+    expect(await read()).toEqual([
+      expect.objectContaining({
+        state: 'failed',
+        failures: 1,
+        label: 'Moved 1 of 2 models to “Move fixture”; 1 could not be moved',
+      }),
+    ])
+
+    await database.db.execute(
+      sql`UPDATE models SET library_id = ${DESTINATION} WHERE id = ${SECOND_MODEL}`,
+    )
+    expect(await read()).toEqual([
+      expect.objectContaining({ state: 'completed', label: 'Moved 2 models to “Move fixture”' }),
+    ])
+
+    // Out of the recent window, the batch is still reported to whoever tracks it.
+    await database.pool.query(
+      "UPDATE pgboss.job SET completed_on = now() - interval '10 minutes' WHERE id = ANY($1::uuid[])",
+      [[first, second]],
+    )
+    expect(await read()).toEqual([])
+    expect(await read([BATCH])).toEqual([
+      expect.objectContaining({ id: BATCH, state: 'completed' }),
+    ])
   })
 })

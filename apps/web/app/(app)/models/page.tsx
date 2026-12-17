@@ -7,7 +7,8 @@ import {
   Search as SearchIcon,
   SlidersHorizontal,
 } from 'lucide-react'
-import { searchModels, type SearchResult, type SortOrder } from '@pb/core'
+import { can, listCollections, searchModels, type SearchResult, type SortOrder } from '@pb/core'
+import { getSessionUser } from '@pb/auth'
 import { getDb } from '@pb/db'
 import { PageHeader } from '@/components/shell/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -15,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { ModelGrid } from '@/components/model/model-grid'
 import { SearchBox } from './search-box'
 import { FacetPanel } from './facet-panel'
+import { BulkSelection, type BulkPermissions } from './bulk-selection'
 import { parseSearchParams, buildHref, type ParsedSearchParams, type RawParams } from './params'
 
 export const dynamic = 'force-dynamic'
@@ -60,6 +62,23 @@ export default async function ModelsPage({ searchParams }: { searchParams: Promi
     after: params.after,
     before: params.before,
   })
+
+  /*
+   * What the selection bar offers, by the same permissions the single-model
+   * buttons use. The server actions check again; this only hides buttons that
+   * would answer "not permitted".
+   */
+  const user = await getSessionUser()
+  const policyUser = { id: user?.id ?? '', role: user?.role ?? null, banned: user?.banned }
+  const permissions: BulkPermissions = {
+    like: can(policyUser, 'like:toggle'),
+    collect: can(policyUser, 'collection:edit'),
+    move: can(policyUser, 'model:edit'),
+    remove: can(policyUser, 'model:delete'),
+  }
+  const collections = permissions.collect
+    ? (await listCollections(getDb())).map(({ id, name }) => ({ id, name }))
+    : []
 
   const activeFilters = countActiveFilters(params)
   const narrowed = Boolean(params.q) || activeFilters > 0
@@ -167,7 +186,13 @@ export default async function ModelsPage({ searchParams }: { searchParams: Promi
             />
           ) : (
             <>
-              <ModelGrid models={result.hits} />
+              <BulkSelection
+                visible={result.hits.map(({ publicId, name }) => ({ publicId, name }))}
+                permissions={permissions}
+                collections={collections}
+              >
+                <ModelGrid models={result.hits} selectable />
+              </BulkSelection>
 
               <Pagination raw={raw} page={page} result={result} />
             </>

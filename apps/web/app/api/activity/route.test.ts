@@ -41,21 +41,34 @@ describe('global activity endpoint', () => {
       expect(mocks.readActivity).not.toHaveBeenCalled()
     },
   )
+  // Moves are a member's own work, so members watch them without seeing scans.
   it.each([
-    ['viewer', false],
-    ['member', false],
-    ['admin', true],
-  ])('scopes operations for %s', async (role, operations) => {
+    ['viewer', false, false],
+    ['member', false, true],
+    ['admin', true, true],
+  ])('scopes operations for %s', async (role, operations, moves) => {
     mocks.getSessionUser.mockResolvedValue({ id: 'user', role })
     const response = await get()
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(mocks.readActivity).toHaveBeenCalledWith(undefined, expect.any(Object), operations, [])
+    expect(mocks.readActivity).toHaveBeenCalledWith(
+      undefined,
+      expect.any(Object),
+      operations,
+      [],
+      moves,
+    )
   })
   it('passes valid tracked IDs and rejects invalid IDs before reading', async () => {
     const id = 'ac710000-0000-4000-8000-000000000001'
     expect((await get(`?id=${id}`)).status).toBe(200)
-    expect(mocks.readActivity).toHaveBeenLastCalledWith(undefined, expect.any(Object), false, [id])
+    expect(mocks.readActivity).toHaveBeenLastCalledWith(
+      undefined,
+      expect.any(Object),
+      false,
+      [id],
+      false,
+    )
     mocks.readActivity.mockClear()
     expect((await get('?id=invalid')).status).toBe(400)
     expect(

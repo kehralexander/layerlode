@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { ArrowUpCircle, Check, CircleAlert, LoaderCircle, X } from 'lucide-react'
 import type { Activity } from '@/lib/activity'
 import { reconcileActivity, SUCCESS_HOLD_MS, type ActivityRow } from './activity-state'
+import { ACTIVITY_REFRESH_EVENT } from './activity-events'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 
@@ -127,12 +128,14 @@ export function ActivityPanel() {
     wake()
     document.addEventListener('visibilitychange', wake)
     window.addEventListener('focus', wake)
+    window.addEventListener(ACTIVITY_REFRESH_EVENT, wake)
     return () => {
       stopped = true
       controller.abort()
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', wake)
       window.removeEventListener('focus', wake)
+      window.removeEventListener(ACTIVITY_REFRESH_EVENT, wake)
     }
   }, [pathname, router])
 

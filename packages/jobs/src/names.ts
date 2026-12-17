@@ -51,6 +51,11 @@ export const payloads = {
     destinationLibraryId: z.string().uuid(),
     /** Absent means keep the path it already had. */
     destinationPath: z.string().max(1000).optional(),
+    /**
+     * Set when the move is one of several chosen together, so the activity
+     * panel can report them as one piece of work. The worker ignores it.
+     */
+    batchId: z.string().uuid().optional(),
   }),
   [JOB.fileDigest]: z.object({ fileId: z.string().uuid() }),
   [JOB.fileAnalyze]: z.object({ fileId: z.string().uuid() }),

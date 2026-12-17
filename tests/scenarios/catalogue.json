@@ -418,6 +418,14 @@
       "source": "guide/removing.md"
     },
     {
+      "id": "BULK-001",
+      "title": "I select several models and move, collect, like or remove them in one go, and am told which ones did not go through",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/models.md"
+    },
+    {
       "id": "MOVE-001",
       "title": "I move a model to another library and keep its metadata",
       "persona": "member",
