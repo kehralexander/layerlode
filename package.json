@@ -69,7 +69,8 @@
     "test:guard": "tsx scripts/test-map/guard.mts",
     "release:check": "node scripts/release-metadata.mjs",
     "test:release": "node --test scripts/release-metadata.test.mjs",
-    "verify:smoke": "playwright test"
+    "verify:smoke": "playwright test",
+    "screenshots": "tsx scripts/screenshots/capture.mts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
