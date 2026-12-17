@@ -84,6 +84,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/apps/worker ./apps/worker
 COPY --from=build /app/packages ./packages
 COPY --from=build /app/package.json ./package.json
+# The licence travels with every copy, and MIT requires upstream's notice to as well.
+COPY LICENSE ./LICENSE
+COPY LICENSES ./LICENSES
 # Local operators need the same recovery command when the last admin is locked out.
 COPY --from=build /app/scripts/issue-password-reset.mts ./scripts/issue-password-reset.mts
 

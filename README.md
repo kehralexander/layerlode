@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/kehralexander/printbench/releases/latest"><img src="https://img.shields.io/github/v/release/kehralexander/printbench?label=version&style=flat-square"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-source--available-orange?style=flat-square"></a>
   <img src="https://img.shields.io/badge/runs_on-Docker-2496ED?style=flat-square&logo=docker&logoColor=white">
   <img src="https://img.shields.io/badge/needs-Postgres_only-336791?style=flat-square&logo=postgresql&logoColor=white">
 </p>
@@ -128,4 +128,15 @@ Security vulnerabilities go through [SECURITY.md](SECURITY.md), privately, rathe
 
 ## License
 
-[MIT](LICENSE), © 2026 Owl Media.
+Source-available, not open source: [PolyForm Strict 1.0.0 with additional permissions](LICENSE),
+© 2026 Alexander Kehr.
+
+You can run PrintBench for noncommercial purposes, change it privately, and let your household,
+friends and family use your instance free of charge (splitting the running costs is fine).
+Selling the odd print as a hobby is fine too. Noncommercial organisations such as schools,
+charities and makerspaces may use it as well. You can't distribute it or publish a fork of it,
+and you can't use it to run a business. You're welcome to send changes back.
+
+PrintBench began as a project of Owl Media and its contributors under the MIT License; that
+notice is kept in [LICENSES/MIT.txt](LICENSES/MIT.txt). Their code stays under MIT, and so do this
+fork's versions published before 17 December 2026, up to and including v0.19.0.

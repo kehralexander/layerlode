@@ -88,6 +88,10 @@ npm run db:generate                # regenerate migration after editing the Driz
 - `main` is protected: all changes go through a PR; required CI checks are `verify` and `docker`. Keep PRs to
   one subject, and keep CI job names stable (branch protection depends on them).
 - Releases follow `docs/releasing.md`; `npm run release:check -- v<version>` validates metadata locally.
+- Licence: PolyForm Strict 1.0.0 with additional permissions (`LICENSE`); upstream's MIT notice stays in
+  `LICENSES/MIT.txt`. The fork is diverged for good and never merges upstream again: upstream PrintBench
+  relicensed to AGPL-3.0 on 2026-12-16. Reimplement from a changelog or issue description, never by reading
+  or copying upstream code or docs after that date, and treat it like `reference/`.
 - Never commit secrets or `.env`. Security issues are reported privately per `SECURITY.md`, not as issues.
 
 ## More detail

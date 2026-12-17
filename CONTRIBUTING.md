@@ -196,6 +196,14 @@ up in `apps/web`, the worker cannot enforce it.
   See [docs/testing.md](docs/testing.md).
 - Formatting is Prettier's problem, not yours or a reviewer's: `npm run format`.
 
+## Licensing of contributions
+
+PrintBench is source-available under the terms in [LICENSE](LICENSE). By sending a change (a merge
+request or a patch) you grant the licensor the licence set out in section 2.4 of LICENSE: a
+non-exclusive, irrevocable licence to use, change, distribute and relicense your change under any
+terms, plus a matching patent licence, and you confirm you have the right to do so. Your
+authorship stays in the git history.
+
 ## Reporting bugs and security issues
 
 Use [SUPPORT.md](SUPPORT.md) to choose between a bug report, feature request

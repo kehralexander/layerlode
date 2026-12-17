@@ -1,21 +1,130 @@
-MIT License
+# PrintBench licence
 
-Copyright (c) 2026 Owl Media
+Copyright (c) 2026 Alexander Kehr
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+PrintBench is source-available, not open source. You may run it and change it for noncommercial
+purposes, and let your household and people you know personally use your instance free of charge.
+You may not distribute it, or your changes to it, to anyone else.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+## 1. The licence
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+This software is licensed under the PolyForm Strict License 1.0.0, set out in full in section 5,
+with the additional permissions in section 2. The licensor is Alexander Kehr.
+
+## 2. Additional permissions
+
+The licensor grants you the following permissions in addition to the PolyForm Strict License
+1.0.0. They are part of "your licenses" under those terms, so its Acceptance, Violations and No
+Liability sections apply to them too.
+
+### 2.1 Changes
+
+You may make changes and new works based on the software for any permitted purpose, as long as you
+do not distribute them. Keeping your copy, with or without changes, in a private repository or a
+backup that is not made available to anyone else is not distribution, and neither is storage by a
+hosting or backup provider on your behalf.
+
+### 2.2 Hosting for your household and people you know
+
+You may run the software, with or without your changes, so that members of your household and
+people you know personally, such as friends and family, can use it over a network for their own
+noncommercial purposes. That use is use for a permitted purpose. Serving the software's web
+interface to their browsers as part of that access is not distribution. You may not charge anyone
+for that access, and you may not offer it to the public. Sharing the actual costs of running your
+instance, such as hardware, electricity or hosting, with the people who use it, without making a
+profit, is not charging. Giving people access to a running instance does not allow you to give
+them a copy of the software.
+
+### 2.3 Selling the odd print
+
+Using the software to manage your models and run your printers is use for a permitted purpose
+even if you sometimes sell objects you have printed, as long as you do so as a hobby and not as a
+business. The same applies to the people you host the software for under section 2.2.
+
+### 2.4 Sending changes to the licensor
+
+You may send your changes to the licensor, for example as a merge request or a patch. By doing so
+you grant the licensor a perpetual, worldwide, royalty-free, non-exclusive, irrevocable licence to
+reproduce, distribute, make available, change and sublicense those changes, and to license them
+under any terms, including terms that are not open source, together with a licence under any
+patent claims you can license that those changes would otherwise infringe. You confirm that you
+have the right to grant these licences. Your authorship stays recorded in the project's history.
+
+## 3. Third-party components
+
+Components by others, including everything under `node_modules/` and
+`packages/filament-catalog/data/`, are under their own licences. These terms do not restrict any
+right those licences give you. Where a component's licence requires it, you may change that
+component within the software, and reverse engineer the software to debug such changes.
+
+## 4. Code under the MIT License
+
+PrintBench began as a project of Owl Media and its contributors under the MIT License, and parts
+of this software are derived from that code. Its copyright and permission notice is in
+[LICENSES/MIT.txt](LICENSES/MIT.txt) and must be kept with any copy of the software.
+
+Code by Owl Media and other upstream contributors remains under the MIT License wherever it
+appears in this software. So does this fork's code as published before 17 December 2026, up to
+and including release v0.19.0 and commit `50c3fc4`: anyone who received those versions may keep
+using, changing and distributing them under the MIT License. These terms cover Alexander Kehr's
+changes after that commit, and the software as a whole.
+
+## 5. PolyForm Strict License 1.0.0
+
+<https://polyformproject.org/licenses/strict/1.0.0>
+
+### Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+### Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose, other than distributing the software or making changes or new works based on the software.
+
+### Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+### Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+### Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+### Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+### Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+### No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+### Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+### Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+### No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+### Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.

@@ -13,16 +13,16 @@
     "postgres",
     "3d-models"
   ],
-  "homepage": "https://github.com/PrintBench/printbench#readme",
+  "homepage": "https://gitlab.alexware.systems/alexwaresystems/printbench",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PrintBench/printbench.git"
+    "url": "git+https://gitlab.alexware.systems/alexwaresystems/printbench.git"
   },
   "bugs": {
-    "url": "https://github.com/PrintBench/printbench/issues"
+    "url": "https://gitlab.alexware.systems/alexwaresystems/printbench/-/issues"
   },
-  "author": "Owl Media",
-  "license": "MIT",
+  "author": "Alexander Kehr",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "engines": {
     "node": ">=22"
