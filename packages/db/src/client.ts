@@ -25,6 +25,20 @@ export function createDb(connectionString = process.env.DATABASE_URL) {
     idleTimeoutMillis: 30_000,
   })
 
+  /*
+   * A connection that dies (Postgres restarted, the network dropped, an admin
+   * ended the session) emits 'error', and an 'error' event nobody listens to
+   * ends the whole process: one lost connection would take every running job
+   * with it. The pool reports its idle clients' errors on itself; a client
+   * that is checked out reports on the client, which is how the library scan
+   * lock, a transaction left open while its scan runs elsewhere, finds out.
+   * Either way the next query on that connection fails with the error, and
+   * that is where callers handle it, so here it is only logged.
+   */
+  const warn = (error: Error) => console.warn(`[db] connection lost: ${error.message}`)
+  pool.on('error', warn)
+  pool.on('connect', (client) => client.on('error', warn))
+
   return { pool, db: drizzle(pool, { schema }) }
 }
 
