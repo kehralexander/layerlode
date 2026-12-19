@@ -184,7 +184,10 @@ export default async function PrintersPage({
           sort={<UrlSortControl options={PRINTER_SORTS} value={sort} defaultValue="name" />}
         />
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      {/* grid-cols-1, not the implicit column: an implicit track is as wide as its widest
+          min-content, and a long job filename does not wrap, so on a phone the cards
+          grew past the screen. minmax(0, 1fr) lets the filename truncate instead. */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {order.map((index) => {
           const host = hosts[index]!
           return (
