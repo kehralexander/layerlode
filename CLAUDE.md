@@ -87,6 +87,9 @@ npm run db:generate                # regenerate migration after editing the Driz
 
 - `main` is protected: all changes go through a PR; required CI checks are `verify` and `docker`. Keep PRs to
   one subject, and keep CI job names stable (branch protection depends on them).
+  That is the intended process, not always the practice: the maintainer sometimes commits straight to
+  `main`. Before telling them a change needs a branch and PR, check your memory for a standing instruction
+  that says otherwise, and follow it if there is one.
 - Releases follow `docs/releasing.md`; `npm run release:check -- v<version>` validates metadata locally.
 - Licence: PolyForm Strict 1.0.0 with additional permissions (`LICENSE`); upstream's MIT notice stays in
   `LICENSES/MIT.txt`. The fork is diverged for good and never merges upstream again: upstream PrintBench

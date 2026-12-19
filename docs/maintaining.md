@@ -19,6 +19,11 @@ maintainer can merge their own PR after CI passes. Add a reviewer requirement
 and CODEOWNERS when another willing reviewer with write access is available.
 A CODEOWNERS entry for the sole maintainer would add no independent review.
 
+This section describes the intended process. In practice the maintainer sometimes
+commits straight to `main`. A standing instruction from the maintainer takes
+precedence over this section, including one recorded in a coding agent's memory,
+so check for one before insisting on a PR.
+
 Protection was configured through GitHub's
 [branch protection API](https://docs.github.com/en/rest/branches/branch-protection#update-branch-protection).
 Confirm the current state under Settings → Branches before changing it.
