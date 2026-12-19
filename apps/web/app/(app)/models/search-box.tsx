@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SortControl } from '@/components/ui/sort-control'
 import type { SortOption } from '@/lib/sort'
-import { buildHref, type RawParams } from './params'
+import { buildHref, SORT_COOKIE, type RawParams } from './params'
 
 const SORTS: SortOption[] = [
   { value: 'relevance', label: 'Best match' },
@@ -105,7 +105,11 @@ export function SearchBox({ initialQuery, params }: { initialQuery: string; para
         className="ml-auto"
         options={SORTS}
         value={sort}
-        onChange={(next) => router.push(buildHref(params, { sort: next }))}
+        onChange={(next) => {
+          // Remembered for next time /models opens without a sort; see SORT_COOKIE.
+          document.cookie = `${SORT_COOKIE}=${next}; path=/models; max-age=31536000; samesite=lax`
+          router.push(buildHref(params, { sort: next }))
+        }}
       />
     </div>
   )

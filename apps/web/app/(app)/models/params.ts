@@ -57,6 +57,26 @@ function flag(value: string | string[] | undefined): boolean {
   return single === '1' || single === 'true'
 }
 
+/**
+ * The cookie holding the sort last picked on /models. A cookie rather than
+ * localStorage so the server renders the remembered order straight away, with
+ * no client redirect or a flash of the wrong order.
+ */
+export const SORT_COOKIE = 'layerlode.models-sort'
+
+/**
+ * The params with the remembered sort filled in, when the URL names none.
+ *
+ * A sort in the URL always wins: a bookmarked or shared link means what it
+ * says. The remembered value is written into the params, not just used for the
+ * query, so the sort control shows it and every link built from the params —
+ * filters, paging — keeps it.
+ */
+export function withRememberedSort(raw: RawParams, remembered: string | undefined): RawParams {
+  if (raw.sort !== undefined || !remembered || !SORTS.has(remembered)) return raw
+  return { ...raw, sort: remembered }
+}
+
 export function parseSearchParams(raw: RawParams): ParsedSearchParams {
   const sortValue = Array.isArray(raw.sort) ? raw.sort[0] : raw.sort
   const pageValue = Number(Array.isArray(raw.page) ? raw.page[0] : raw.page)

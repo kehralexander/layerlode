@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import type { Route } from 'next'
 import {
   ChevronLeft,
@@ -17,7 +18,14 @@ import { ModelGrid } from '@/components/model/model-grid'
 import { SearchBox } from './search-box'
 import { FacetPanel } from './facet-panel'
 import { BulkSelection, type BulkPermissions } from './bulk-selection'
-import { parseSearchParams, buildHref, type ParsedSearchParams, type RawParams } from './params'
+import {
+  parseSearchParams,
+  buildHref,
+  withRememberedSort,
+  SORT_COOKIE,
+  type ParsedSearchParams,
+  type RawParams,
+} from './params'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Models' }
@@ -31,14 +39,16 @@ const PAGE_SIZE = 48
  * Browsing and searching are one page — an empty search box is simply the
  * whole library A–Z. Every part of the view lives in the URL, so it can be
  * bookmarked, shared and navigated back to, and results render on the server
- * rather than behind a spinner.
+ * rather than behind a spinner. The one exception is a URL with no sort: it
+ * gets the sort last picked in this browser (see SORT_COOKIE), which is then
+ * written into every link the page builds.
  *
  * Paging is by cursor wherever the order allows it (see `searchModels`), so
  * deep pages in a big library cost no more than the first. Only a typed
  * query in best-match order falls back to numbered offsets.
  */
 export default async function ModelsPage({ searchParams }: { searchParams: Promise<RawParams> }) {
-  const raw = await searchParams
+  const raw = withRememberedSort(await searchParams, (await cookies()).get(SORT_COOKIE)?.value)
   const params = parseSearchParams(raw)
   const page = Math.max(1, params.page)
 
