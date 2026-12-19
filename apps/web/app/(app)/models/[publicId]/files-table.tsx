@@ -22,8 +22,9 @@ import { cn } from '@/lib/cn'
 import { deleteFile } from './delete-file-actions'
 import { saveModel } from './edit-actions'
 import { FileDownloadLink } from './file-download-link'
-import { groupFiles, type FileGroup } from './file-groups'
+import { groupFiles, groupSlicedFiles, type FileGroup, type SlicedFacts } from './file-groups'
 import { OpenInSlicer } from './open-in-slicer'
+import { READY_TO_PRINT_ID } from './plate-strip'
 import { usePreview } from './preview-context'
 import { renameFile } from './rename-file-actions'
 import { SendToPrinter } from './send-to-printer'
@@ -44,6 +45,8 @@ export type TableFile = {
   canBeThumbnail: boolean
   /** This file is the model's chosen thumbnail. */
   isThumbnail: boolean
+  /** A sliced file's own settings, which fold its variants together; null otherwise. */
+  sliced: SlicedFacts | null
 }
 
 type Permissions = {
@@ -87,19 +90,22 @@ function buildRows(files: TableFile[]): Row[] {
   for (const category of CATEGORY_ORDER) {
     const list = byCategory.get(category)
     if (!list) continue
-    // Meshes are where variants pile up; other kinds are listed as they are.
+    // Meshes and sliced files are where variants pile up; other kinds are
+    // listed as they are.
     const groups =
       category === 'model'
         ? groupFiles(list).groups
-        : list.map((file) => ({
-            key: file.id,
-            part: file.filename.split('/').pop() ?? file.filename,
-            folder: file.filename.includes('/')
-              ? file.filename.slice(0, file.filename.lastIndexOf('/'))
-              : '',
-            extension: file.extension.toLowerCase(),
-            variants: [{ file, label: '' }],
-          }))
+        : category === 'slicer'
+          ? groupSlicedFiles(list)
+          : list.map((file) => ({
+              key: file.id,
+              part: file.filename.split('/').pop() ?? file.filename,
+              folder: file.filename.includes('/')
+                ? file.filename.slice(0, file.filename.lastIndexOf('/'))
+                : '',
+              extension: file.extension.toLowerCase(),
+              variants: [{ file, label: '' }],
+            }))
     groups.sort(
       (a, b) =>
         extensionRank(a.extension) - extensionRank(b.extension) ||
@@ -144,9 +150,10 @@ export function FilesTable({
         )),
   )
 
-  const parts = rows.filter((row) => row.category === 'model').length
+  const foldable = (key: string) => key === 'model' || key === 'slicer'
+  const parts = rows.filter((row) => foldable(row.category)).length
   const meta =
-    parts > 0 && parts < files.filter((file) => file.category === 'model').length
+    parts > 0 && parts < files.filter((file) => foldable(file.category)).length
       ? `${files.length} · ${parts} ${parts === 1 ? 'part' : 'parts'} with variants folded`
       : String(files.length)
 
@@ -223,7 +230,7 @@ export function FilesTable({
         </Table>
       </Card>
       <p className="mt-2 text-xs text-[var(--color-ink-faint)]">
-        Pick a 3D file or an image to show it in the viewer.
+        Pick a 3D file or an image to show it in the viewer, or a sliced file to pick its plate.
       </p>
     </section>
   )
@@ -243,12 +250,30 @@ function GroupRow({
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  // Follow the viewer when it shows one of this part's variants.
-  const showingIndex = group.variants.findIndex((variant) => preview.isShowing(variant.file.id))
+  // Follow the viewer when it shows one of this part's variants, and "Ready to
+  // print" when it has picked one.
+  const showingIndex = group.variants.findIndex(
+    (variant) => preview.isShowing(variant.file.id) || preview.plateId === variant.file.id,
+  )
   const index = Math.min(showingIndex >= 0 ? showingIndex : chosen, group.variants.length - 1)
   const file = group.variants[index]!.file
-  const showing = showingIndex >= 0
+  const inViewer = preview.isShowing(file.id)
+  const picked = preview.plateId === file.id
+  const showing = inViewer || picked
   const previewable = preview.items.has(file.id) && !file.missing_at
+  const plate = preview.plateIds.has(file.id)
+  const pickable = previewable || plate
+
+  function pick() {
+    if (previewable) preview.show(file.id)
+    if (plate) {
+      preview.pickPlate(file.id)
+      // The strip sits above the table; without this the click looks dead.
+      document
+        .getElementById(READY_TO_PRINT_ID)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }
   const name = file.filename.split('/').pop() ?? file.filename
 
   function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>) {
@@ -307,9 +332,9 @@ function GroupRow({
   return (
     <TR
       aria-selected={showing || undefined}
-      onClick={() => previewable && !renaming && preview.show(file.id)}
+      onClick={() => pickable && !renaming && pick()}
       className={cn(
-        previewable && 'cursor-pointer hover:bg-[var(--color-surface-2)]',
+        pickable && 'cursor-pointer hover:bg-[var(--color-surface-2)]',
         showing &&
           'bg-[var(--color-accent-soft)] shadow-[inset_3px_0_0_var(--color-accent)] hover:bg-[var(--color-accent-soft)]',
         file.missing_at && 'opacity-50',
@@ -373,7 +398,7 @@ function GroupRow({
                 )}
                 {showing && (
                   <span className="shrink-0 font-medium text-[var(--color-accent)]">
-                    · in the viewer
+                    · {inViewer ? 'in the viewer' : 'ready to print'}
                   </span>
                 )}
               </div>
@@ -388,13 +413,16 @@ function GroupRow({
           <span className="relative block" onClick={(event) => event.stopPropagation()}>
             <select
               aria-label={`Variant of ${group.part}`}
+              title={group.variants[index]!.label}
               value={file.id}
               onChange={(event) => {
                 const next = group.variants.findIndex((v) => v.file.id === event.target.value)
                 setChosen(next)
-                const picked = group.variants[next]!.file
-                // Switching the variant of the part in view swaps the model too.
-                if (showing && preview.items.has(picked.id)) preview.show(picked.id)
+                const chosenFile = group.variants[next]!.file
+                // Switching the variant of the part in view swaps the model
+                // too, and of the picked plate the plate.
+                if (inViewer && preview.items.has(chosenFile.id)) preview.show(chosenFile.id)
+                if (picked) preview.pickPlate(chosenFile.id)
               }}
               className="h-8 w-full appearance-none truncate rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-2.5 pr-14 text-sm"
             >

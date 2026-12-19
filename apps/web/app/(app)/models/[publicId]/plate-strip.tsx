@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn'
 import { FileDownloadLink } from './file-download-link'
 import { OpenInSlicer } from './open-in-slicer'
 import { PlatePanel } from './plate-panel'
+import { usePreview } from './preview-context'
 import { QueueButton } from './queue-button'
 import { SendToPrinter } from './send-to-printer'
 import type { PlateStop, SlicerSummary } from './slicer-summaries'
@@ -28,6 +29,9 @@ export type Plate = {
   /** Logged prints of this file. */
   printed: number
 }
+
+/** The section's anchor, for the files table to bring it into view. */
+export const READY_TO_PRINT_ID = 'ready-to-print'
 
 type QueueProps = Omit<ComponentProps<typeof QueueButton>, 'fileId' | 'label'>
 
@@ -53,7 +57,8 @@ export function PlateStrip({
   /** Present when this viewer may queue prints. */
   queue: QueueProps | null
 }) {
-  const [selectedId, setSelectedId] = useState(plates[0]?.id ?? null)
+  // Shared with the files table, which picks a plate when its row is clicked.
+  const { plateId: selectedId, pickPlate } = usePreview()
   const [panelId, setPanelId] = useState<string | null>(null)
   const plate = plates.find((p) => p.id === selectedId) ?? plates[0]
   if (!plate) return null
@@ -70,7 +75,7 @@ export function PlateStrip({
     .join(' · ')
 
   return (
-    <section>
+    <section id={READY_TO_PRINT_ID} className="scroll-mt-4">
       <SectionHeader title="Ready to print" meta={meta} />
       <Card className="overflow-hidden">
         {plates.length > 1 && (
@@ -87,7 +92,7 @@ export function PlateStrip({
                   type="button"
                   role="option"
                   aria-selected={active}
-                  onClick={() => setSelectedId(p.id)}
+                  onClick={() => pickPlate(p.id)}
                   title={p.filename}
                   className={cn(
                     'overflow-hidden rounded-[var(--radius-control)] bg-[var(--color-surface)] text-left ring-1 ring-[var(--color-border)] transition',

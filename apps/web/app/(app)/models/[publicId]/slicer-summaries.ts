@@ -1,4 +1,5 @@
 import type { GcodePauseKind, SlicerFileMeta } from '@pb/core'
+import type { SlicedFacts } from './file-groups'
 
 /** A point where the print stops and waits for someone. */
 export interface PlateStop {
@@ -64,6 +65,26 @@ export function slicerSummary(meta: SlicerFileMeta | null): SlicerSummary | null
       layer: pause.layer,
       colorHex: pause.colorHex,
     })),
+  }
+}
+
+/**
+ * What the files table needs to fold a sliced file in with its siblings: the
+ * settings a slicer writes into the file's name. Picked for the same reason as
+ * the summary: everything passed is sent to the browser.
+ */
+export function slicedFacts(meta: SlicerFileMeta | null): SlicedFacts | null {
+  if (!meta) return null
+  const materials = (meta.filaments ?? [])
+    .filter((filament) => filament.used && filament.material)
+    .map((filament) => filament.material!)
+  return {
+    printerName: meta.printerName,
+    material: meta.material,
+    materials: materials.length > 0 ? materials : undefined,
+    layerHeightMm: meta.layerHeightMm,
+    nozzleMm: meta.nozzleMm,
+    durationMin: meta.durationMin,
   }
 }
 

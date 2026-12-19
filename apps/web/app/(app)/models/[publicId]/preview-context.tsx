@@ -41,24 +41,34 @@ type PreviewState = {
   show: (fileId: string) => void
   /** Whether the rail is currently showing this file. */
   isShowing: (fileId: string) => boolean
+  /** The sliced files "Ready to print" offers, in its order. */
+  plateIds: ReadonlySet<string>
+  /** The plate "Ready to print" has picked; null without plates. */
+  plateId: string | null
+  /** Pick a plate, from the strip or the files table. Other files are ignored. */
+  pickPlate: (fileId: string) => void
 }
 
 const PreviewContext = createContext<PreviewState | null>(null)
 
 /**
- * What the rail beside the model page shows, shared with the files table so
- * that picking a row puts it in the viewer.
+ * What the rail beside the model page shows, and which plate "Ready to print"
+ * has picked, shared with the files table so that picking a row puts it in
+ * the viewer or picks its plate, and the table follows either.
  */
 export function PreviewProvider({
   items,
   initialMeshId,
   hasArtwork,
+  plates = [],
   children,
 }: {
   items: PreviewItem[]
   initialMeshId: string | null
   /** With artwork to show, the rail starts on it and loads the mesh on request. */
   hasArtwork: boolean
+  /** Ids of the sliced files "Ready to print" offers; the first starts picked. */
+  plates?: string[]
   children: ReactNode
 }) {
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items])
@@ -67,6 +77,17 @@ export function PreviewProvider({
   const [imageId, setImageId] = useState<string | null>(null)
   const [view, setViewState] = useState<View>(initialView)
   const [modelVisited, setModelVisited] = useState(initialView === 'model')
+  const plateIds = useMemo(() => new Set(plates), [plates])
+  const [pickedPlate, setPickedPlate] = useState<string | null>(plates[0] ?? null)
+  // A plate that has gone (deleted, refreshed away) falls back to the first.
+  const plateId = pickedPlate && plateIds.has(pickedPlate) ? pickedPlate : (plates[0] ?? null)
+
+  const pickPlate = useCallback(
+    (fileId: string) => {
+      if (plateIds.has(fileId)) setPickedPlate(fileId)
+    },
+    [plateIds],
+  )
 
   const setView = useCallback((next: View) => {
     if (next === 'model') setModelVisited(true)
@@ -94,8 +115,32 @@ export function PreviewProvider({
   )
 
   const value = useMemo(
-    () => ({ items: byId, meshId, imageId, view, modelVisited, setView, show, isShowing }),
-    [byId, meshId, imageId, view, modelVisited, setView, show, isShowing],
+    () => ({
+      items: byId,
+      meshId,
+      imageId,
+      view,
+      modelVisited,
+      setView,
+      show,
+      isShowing,
+      plateIds,
+      plateId,
+      pickPlate,
+    }),
+    [
+      byId,
+      meshId,
+      imageId,
+      view,
+      modelVisited,
+      setView,
+      show,
+      isShowing,
+      plateIds,
+      plateId,
+      pickPlate,
+    ],
   )
 
   return <PreviewContext.Provider value={value}>{children}</PreviewContext.Provider>

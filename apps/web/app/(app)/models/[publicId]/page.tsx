@@ -44,7 +44,7 @@ import { formatDate, formatDuration, formatGrams } from '@/lib/format'
 import { DownloadModelButton } from './download-button'
 import { ModelEditor } from './model-editor'
 import { FilesTable } from './files-table'
-import { slicerSummary } from './slicer-summaries'
+import { slicedFacts, slicerSummary } from './slicer-summaries'
 import { PlateStrip, type Plate } from './plate-strip'
 import { PreviewProvider, type PreviewItem } from './preview-context'
 import { PreviewRail } from './preview-rail'
@@ -271,6 +271,8 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
       readFailed: file.slicer_meta_error != null,
       printed: 0,
     }))
+
+  const plateIds = plates.map((plate) => plate.id)
 
   const canQueue = can(policyUser, 'request:create')
 
@@ -662,6 +664,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
       items={previewItems}
       initialMeshId={viewable?.id ?? null}
       hasArtwork={artwork != null}
+      plates={plateIds}
     >
       {(rendering || printing) && (
         <AutoRefresh intervalMs={rendering ? RENDERING_REFRESH_MS : PRINTING_REFRESH_MS} />
@@ -877,6 +880,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
                 canBeThumbnail:
                   !file.missing_at && (file.category === 'image' || file.thumb_state === 'ok'),
                 isThumbnail: file.id === model.preview_file_id,
+                sliced: slicedFacts(file.slicer_meta),
               }))}
             />
           )}
