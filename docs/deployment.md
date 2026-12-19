@@ -276,6 +276,25 @@ Compose network or your LAN.
 
 ---
 
+## ACE filament dryer
+
+A KX-Bridge printer feeding from an Anycubic ACE shows the ACE's dryer on its
+card on _Printers_. It shows whether it is drying, at what temperature, for how
+much longer, and the humidity inside. Layerlode reads this from the bridge
+(`GET /api/state`) every 30 seconds while the page is open. A printer feeding
+from its own toolhead, like a Kobra X without an ACE, shows no dryer.
+
+Members and admins, who may send prints, also get _Dry filament_ and _Stop
+drying_. _Dry filament_ offers the presets set up on the bridge's own page (PLA,
+PETG, ..., and its custom ones), with the one suited to what is loaded
+preselected. With several materials loaded it picks the coolest of theirs,
+because everything in the ACE is heated together. The temperature and time can
+be changed before starting, within the bridge's limits of 30-80 °C and 10
+minutes to 24 hours. Starts and stops go to `POST /api/ace/dry` and are recorded
+in the audit log.
+
+---
+
 ## Backups
 
 ### The whole instance, from the UI

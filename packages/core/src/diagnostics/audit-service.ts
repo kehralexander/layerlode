@@ -107,6 +107,8 @@ export const AUDIT_ACTIONS = {
   'printer.spool_changed': 'Changed a spool in a printer',
   'printer.camera_started': 'Turned on a printer’s camera',
   'printer.light_switched': 'Switched a printer’s light on or off',
+  'printer.drying_started': 'Started drying filament in a printer’s ACE',
+  'printer.drying_stopped': 'Stopped drying filament in a printer’s ACE',
   'printer.plate_cleared': 'Said a printer’s plate was clear',
 
   'settings.updated': 'Changed settings',

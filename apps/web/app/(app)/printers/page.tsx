@@ -12,6 +12,7 @@ import {
   listRequests,
   getSettings,
   hasCamera,
+  hasDryer,
   hasLight,
   heldForRequester,
   loadNextHints,
@@ -47,6 +48,7 @@ import { pickSort } from '@/lib/sort'
 import { ChangeSpool } from '@/components/printer/change-spool'
 import { PrinterCamera } from '@/components/printer/printer-camera'
 import { PlateStatus } from '@/components/printer/plate-status'
+import { AceDryer } from '@/components/printer/ace-dryer'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Printer status' }
@@ -89,6 +91,8 @@ export default async function PrintersPage({
   const canStartCamera = can(user, 'printhost:send')
   // Saying the plate is clear is what lets the next start go ahead, so it takes what a start takes.
   const canClearPlate = can(user, 'printhost:send')
+  // Heating the ACE writes to the printer, as sending a print does.
+  const canDry = can(user, 'printhost:send')
   const db = getDb()
   const hosts = await db.select().from(schema.printHosts).orderBy(schema.printHosts.name)
 
@@ -196,6 +200,7 @@ export default async function PrintersPage({
               hostId={host.id}
               name={host.name}
               canChangeSpools={canChangeSpools && host.protocol === 'kx-bridge'}
+              dryer={hasDryer(host.protocol) ? { canControl: canDry } : null}
               camera={
                 canWatch && hasCamera(host.protocol)
                   ? {
@@ -259,6 +264,7 @@ function PrinterCard({
   hostId,
   name,
   canChangeSpools,
+  dryer,
   camera,
   spools,
   status,
@@ -275,6 +281,8 @@ function PrinterCard({
   camera: { canStart: boolean; canLight: boolean } | null
   /** A KX-Bridge printer, Spoolman configured, and someone allowed to. */
   canChangeSpools: boolean
+  /** A host that may have an ACE dryer; the card asks the printer whether it has. */
+  dryer: { canControl: boolean } | null
   spools: Map<number, SpoolmanSpool>
   status: PrinterStatus
   file: PrintedFile | null
@@ -389,6 +397,10 @@ function PrinterCard({
               : null
           }
         />
+      )}
+
+      {dryer && status.state !== 'offline' && (
+        <AceDryer hostId={hostId} canControl={dryer.canControl} />
       )}
 
       {(status.nozzle || status.bed) && (
