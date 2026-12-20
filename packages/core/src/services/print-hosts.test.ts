@@ -452,6 +452,7 @@ describe('slicer handoff', () => {
 
   it('covers every slicer the plan named', () => {
     expect(SLICERS.map((s) => s.id).sort()).toEqual([
+      'anycubic-slicer-next',
       'bambustudio',
       'crealityprint',
       'cura',

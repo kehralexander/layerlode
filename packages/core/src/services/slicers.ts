@@ -31,6 +31,7 @@ export type SlicerId =
   | 'crealityprint'
   | 'orcaslicer'
   | 'snapmaker-orca'
+  | 'anycubic-slicer-next'
   | 'prusaslicer'
   | 'cura'
   | 'lychee'
@@ -87,6 +88,17 @@ export const SLICERS: readonly Slicer[] = [
     scheme: 'snapmaker-orca://open',
     accepts: ['stl', '3mf', 'obj', 'step', 'stp'],
     hint: 'Associate snapmaker-orca:// links with Snapmaker Orca on this computer.',
+  },
+  {
+    /*
+     * Registers acnext://, not anycubicslicer:// as its own strings might
+     * suggest: that is the scheme in the desktop entry of the 2.0 release.
+     */
+    id: 'anycubic-slicer-next',
+    label: 'Anycubic Slicer Next',
+    scheme: 'acnext://open',
+    accepts: ['stl', '3mf', 'obj', 'step', 'stp'],
+    hint: 'Anycubic Slicer Next registers this link on install.',
   },
   {
     id: 'prusaslicer',
