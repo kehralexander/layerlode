@@ -94,9 +94,10 @@ export interface DebugReport {
   problems: Record<string, number>
   /** Pricing as a one-line summary: it holds the seller's name and address. */
   settings:
-    | (Omit<Settings, 'siteName' | 'pricing' | 'availability'> & {
+    | (Omit<Settings, 'siteName' | 'pricing' | 'availability' | 'slicers'> & {
         pricing: string
         availability: string
+        slicers: string
       })
     | null
   recentErrors: {
@@ -409,10 +410,14 @@ export async function collectDebugReport(
       async () => {
         // The site name is the one setting that identifies the instance, and
         // the pricing setting carries the seller's name and address. When
-        // someone is home is nobody else's business either: counts only.
-        const { siteName: _name, pricing, availability, ...rest } = await getSettings(db)
+        // someone is home is nobody else's business either: counts only. A
+        // custom slicer link can name a private tool, so slicers are counted too.
+        const { siteName: _name, pricing, availability, slicers, ...rest } = await getSettings(db)
         return {
           ...rest,
+          slicers: slicers.disabled.length
+            ? `${slicers.disabled.join(', ')} off · ${slicers.custom.length} custom`
+            : `all built-ins · ${slicers.custom.length} custom`,
           availability: `${availability.weekly.length} weekly windows · ${availability.exceptions.length} exceptions · ${availability.timeZone}`,
           pricing: pricing.enabled
             ? `on · ${pricing.currency} · ${pricing.tiers.length} tiers · tax ${pricing.taxMode}`

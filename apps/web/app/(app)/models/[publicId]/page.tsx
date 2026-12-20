@@ -255,6 +255,14 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
   const canLogPrints = can(policyUser, 'print:log')
   const canSend = can(policyUser, 'printhost:send')
 
+  /*
+   * Read before the rest, because which files get an "Open in" button depends
+   * on the slicers this instance offers. The Promise.all below reuses it.
+   */
+  const settingsRead = getSettings(db)
+  const slicerSettings = (await settingsRead).slicers
+  const offersSlicer = (extension: string) => slicersFor(extension, slicerSettings).length > 0
+
   // Sliced G-code, as prints rather than files: what the plates table compares.
   const plates: Plate[] = files.rows
     .filter(
@@ -265,7 +273,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
       id: file.id,
       filename: file.filename,
       thumbUrl: fileThumbUrl(file),
-      canOpenInSlicer: slicersFor(file.extension).length > 0,
+      canOpenInSlicer: offersSlicer(file.extension),
       canSendToPrinter: canSend && canSendToPrinter(file.extension),
       slicer: slicerSummary(file.slicer_meta),
       readFailed: file.slicer_meta_error != null,
@@ -292,7 +300,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
     listPrints(db, { modelId: model.id, limit: 50 }),
     printStats(db, model.id),
     printSuggestions(db),
-    getSettings(db),
+    settingsRead,
     collectionsForModel(db, model.id),
     user ? isLiked(db, user.id, model.id) : Promise.resolve(false),
     canQueue ? openRequestsForModel(db, model.id) : Promise.resolve([]),
@@ -440,7 +448,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
    * offers every file a slicer can take rather than guessing one.
    */
   const slicerFiles = files.rows
-    .filter((f) => !f.missing_at && slicersFor(f.extension).length > 0)
+    .filter((f) => !f.missing_at && offersSlicer(f.extension))
     .sort((a, b) => Number(b.size) - Number(a.size))
     .map((f) => ({ id: f.id, filename: f.filename }))
 
@@ -506,7 +514,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
           : `/api/files/${file.id}/raw?inline=1`,
         // An image without a rendered thumbnail is still a picture: use itself.
         thumbUrl: mesh ? thumbUrl : (thumbUrl ?? `/api/files/${file.id}/raw?inline=1`),
-        canOpenInSlicer: slicersFor(file.extension).length > 0,
+        canOpenInSlicer: offersSlicer(file.extension),
       }
     })
   // Prefixed: a photo id is not a file id, and must never be taken for one.
@@ -871,7 +879,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
                 presupported: file.presupported,
                 missing_at: file.missing_at,
                 triangle_count: file.triangle_count,
-                canOpenInSlicer: slicersFor(file.extension).length > 0,
+                canOpenInSlicer: offersSlicer(file.extension),
                 canSendToPrinter: canSend && canSendToPrinter(file.extension),
                 thumbUrl:
                   file.thumb_state === 'ok' && file.thumb_key

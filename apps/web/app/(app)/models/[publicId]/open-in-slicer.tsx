@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronLeft, ExternalLink, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { createSlicerLinks } from './print-actions'
 
@@ -48,6 +49,34 @@ type Props = {
 
 type Link = { id: string; label: string; url: string; hint: string }
 
+/*
+ * Slicers this browser has hidden.
+ *
+ * Per browser, not per account, because what is installed is a fact about the
+ * computer: the same person may have Bambu Studio on the desktop and nothing on
+ * the laptop. localStorage rather than a cookie because the server never needs
+ * it: the links are minted on open, and filtered here.
+ */
+const HIDDEN_KEY = 'layerlode.hidden-slicers'
+
+function readHidden(): Set<string> {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')
+    return new Set(Array.isArray(stored) ? stored.map(String) : [])
+  } catch {
+    // Private browsing or a mangled value: show everything.
+    return new Set()
+  }
+}
+
+function writeHidden(hidden: Set<string>) {
+  try {
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hidden]))
+  } catch {
+    // Storage refused. The choice lasts until the menu closes, which is fine.
+  }
+}
+
 export function OpenInSlicer({
   label = 'Open in…',
   variant = 'ghost',
@@ -61,6 +90,8 @@ export function OpenInSlicer({
   const [note, setNote] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [choosing, setChoosing] = useState(false)
 
   if (files.length === 0) return null
   const only = files.length === 1 ? files[0]! : null
@@ -94,6 +125,16 @@ export function OpenInSlicer({
     )
   }
 
+  function setShown(id: string, shown: boolean) {
+    const next = new Set(hidden)
+    if (shown) next.delete(id)
+    else next.add(id)
+    setHidden(next)
+    writeHidden(next)
+  }
+
+  const visible = links.filter((link) => !hidden.has(link.id))
+
   return (
     <Popover
       onOpenChange={(open) => {
@@ -103,6 +144,9 @@ export function OpenInSlicer({
         setNote(null)
         setLinks([])
         setChosen(null)
+        setChoosing(false)
+        // Read on open: another tab may have changed it.
+        setHidden(readHidden())
         if (only) void load(only)
       }}
     >
@@ -167,20 +211,54 @@ export function OpenInSlicer({
           <p className="p-3 text-xs text-[var(--color-ink-muted)]">No slicer opens this format.</p>
         )}
 
-        {links.map((link) => (
-          <a
-            key={link.id}
-            href={link.url}
-            className="block rounded-[var(--radius-control)] px-3 py-2 text-sm hover:bg-[var(--color-surface-2)]"
-          >
-            {link.label}
-          </a>
-        ))}
+        {choosing && (
+          <>
+            <p className="px-3 py-2 text-xs text-[var(--color-ink-faint)]">Show in this browser:</p>
+            {links.map((link) => (
+              <label
+                key={link.id}
+                className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm hover:bg-[var(--color-surface-2)]"
+              >
+                <Checkbox
+                  checked={!hidden.has(link.id)}
+                  onChange={(e) => setShown(link.id, e.target.checked)}
+                />
+                {link.label}
+              </label>
+            ))}
+          </>
+        )}
+
+        {!choosing &&
+          visible.map((link) => (
+            <a
+              key={link.id}
+              href={link.url}
+              className="block rounded-[var(--radius-control)] px-3 py-2 text-sm hover:bg-[var(--color-surface-2)]"
+            >
+              {link.label}
+            </a>
+          ))}
+
+        {!choosing && links.length > 0 && visible.length === 0 && (
+          <p className="p-3 text-xs text-[var(--color-ink-muted)]">
+            Every slicer is hidden in this browser.
+          </p>
+        )}
 
         {links.length > 0 && (
           <div className="border-t border-[var(--color-border)] px-3 py-2 text-xs text-[var(--color-ink-faint)]">
-            {note && <p className="mb-1">{note}</p>}
-            <p>Nothing happens? The slicer is not installed, or your browser blocked the link.</p>
+            {!choosing && note && <p className="mb-1">{note}</p>}
+            {!choosing && visible.length > 0 && (
+              <p>Nothing happens? The slicer is not installed, or your browser blocked the link.</p>
+            )}
+            <button
+              type="button"
+              onClick={() => setChoosing(!choosing)}
+              className="mt-1 text-[var(--color-ink-muted)] underline-offset-2 hover:underline"
+            >
+              {choosing ? 'Done' : 'Choose slicers…'}
+            </button>
           </div>
         )}
       </PopoverContent>

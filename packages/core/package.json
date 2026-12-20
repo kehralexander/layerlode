@@ -14,6 +14,7 @@
     "./prints": "./src/services/print-fields.ts",
     "./filaments": "./src/services/filament-fields.ts",
     "./pricing": "./src/services/pricing.ts",
+    "./slicers": "./src/services/slicers.ts",
     "./dryer": "./src/services/dry-limits.ts",
     "./filament-catalog-sync": "./src/services/filament-catalog-sync.ts"
   },

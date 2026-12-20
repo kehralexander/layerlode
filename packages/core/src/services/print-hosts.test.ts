@@ -426,6 +426,30 @@ describe('slicer handoff', () => {
     )
   })
 
+  /*
+   * The admin's choice decides what the menu offers: a slicer switched off is
+   * gone, and one an admin added gets the file where its template says.
+   */
+  it('offers the slicers an admin chose, and builds an added one from its template', () => {
+    const settings = {
+      disabled: ['bambustudio' as const],
+      custom: [
+        { id: 'custom-mine' as const, label: 'Mine', template: 'mine://load?model={file}&x=1' },
+      ],
+    }
+    const offered = slicersFor('stl', settings)
+    expect(offered.map((s) => s.id)).not.toContain('bambustudio')
+    expect(offered.map((s) => s.id)).toContain('orcaslicer')
+
+    const mine = offered.find((s) => s.id === 'custom-mine')!
+    expect(slicerUrl(mine, 'https://prints.example.com/a.3mf?t=1&e=2')).toBe(
+      'mine://load?model=https%3A%2F%2Fprints.example.com%2Fa.3mf%3Ft%3D1%26e%3D2&x=1',
+    )
+
+    // Still nothing for a file that cannot be sent, whatever was added.
+    expect(slicersFor('step', settings)).toEqual([])
+  })
+
   it('covers every slicer the plan named', () => {
     expect(SLICERS.map((s) => s.id).sort()).toEqual([
       'bambustudio',

@@ -11,6 +11,7 @@ import { Field } from '@/components/ui/field'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { saveSettings } from './actions'
 import { PricingSettingsSection } from './pricing-settings'
+import { SlicerSettingsSection } from './slicer-settings'
 import { Toggle } from './toggle'
 import { UpdateStatusPanel } from './update-status'
 
@@ -172,6 +173,8 @@ export function SettingsForm({
           />
         </CardContent>
       </Card>
+
+      <SlicerSettingsSection value={values.slicers} onChange={(value) => set('slicers', value)} />
 
       <Card>
         <CardHeader>

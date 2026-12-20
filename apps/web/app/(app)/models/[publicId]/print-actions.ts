@@ -10,6 +10,7 @@ import {
   assertCan,
   createStorageAdapter,
   deletePrint,
+  getSetting,
   isParsableSlicerFile,
   resolveLibraryLocation,
   logPrint,
@@ -328,16 +329,20 @@ export async function createSlicerLinks(fileId: string): Promise<SlicerLinks> {
     const secret = process.env.BETTER_AUTH_SECRET
     if (!secret) return { ok: false, error: 'Signed links are not configured on this server.' }
 
-    const rows = await getDb()
-      .select({ extension: schema.modelFiles.extension, filename: schema.modelFiles.filename })
-      .from(schema.modelFiles)
-      .where(eq(schema.modelFiles.id, fileId))
-      .limit(1)
+    const db = getDb()
+    const [rows, slicerSettings] = await Promise.all([
+      db
+        .select({ extension: schema.modelFiles.extension, filename: schema.modelFiles.filename })
+        .from(schema.modelFiles)
+        .where(eq(schema.modelFiles.id, fileId))
+        .limit(1),
+      getSetting(db, 'slicers'),
+    ])
 
     const file = rows[0]
     if (!file) return { ok: false, error: 'That file no longer exists.' }
 
-    const slicers = slicersFor(file.extension)
+    const slicers = slicersFor(file.extension, slicerSettings)
     if (slicers.length === 0) return { ok: true, links: [] }
 
     /*

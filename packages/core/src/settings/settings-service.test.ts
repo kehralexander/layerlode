@@ -62,6 +62,57 @@ describe('validation', () => {
   })
 
   /*
+   * A custom slicer link is shown to every user who can download. It must not
+   * become a way to put script, another website or a local file behind the
+   * menu.
+   */
+  it('refuses a custom slicer link that is not a slicer', () => {
+    const withLink = (template: string) => ({
+      disabled: [],
+      custom: [{ id: 'custom-x', label: 'X', template }],
+    })
+    for (const template of [
+      'javascript://%0aalert(1)//{file}',
+      'JavaScript://x?f={file}',
+      'java\tscript://x?f={file}',
+      'data://text/html,{file}',
+      'https://evil.example/?f={file}',
+      'file:///etc/passwd?{file}',
+      'myslicer://open',
+      'not a link {file}',
+      '{file}',
+    ]) {
+      expect(() => validate('slicers', withLink(template)), template).toThrow(
+        SettingsValidationError,
+      )
+    }
+    expect(validate('slicers', withLink(' myslicer://open?file={file} ')).custom[0]).toEqual({
+      id: 'custom-x',
+      label: 'X',
+      template: 'myslicer://open?file={file}',
+    })
+  })
+
+  it('refuses a custom slicer with no name', () => {
+    expect(() =>
+      validate('slicers', { custom: [{ label: ' ', template: 'a://b?f={file}' }] }),
+    ).toThrow(SettingsValidationError)
+  })
+
+  /*
+   * Built-ins are stored as switched off, so one added in a later release is
+   * offered without anyone having to find it; and one since removed must not
+   * invalidate the stored setting and reset the rest of it.
+   */
+  it('keeps the slicers switched off, and drops ones this version does not know', () => {
+    expect(DEFAULT_SETTINGS.slicers.disabled).toEqual([])
+    expect(validate('slicers', { disabled: ['cura', 'gone-slicer', 'cura'] })).toEqual({
+      disabled: ['cura'],
+      custom: [],
+    })
+  })
+
+  /*
    * An instance that is never told about a security release is the worse
    * failure, so the check is on until an admin decides otherwise.
    */

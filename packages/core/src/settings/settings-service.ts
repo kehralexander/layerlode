@@ -12,6 +12,12 @@ import {
   validateAvailability,
   type Availability,
 } from '../services/availability'
+import {
+  DEFAULT_SLICER_SETTINGS,
+  SlicerSettingsValidationError,
+  validateSlicerSettings,
+  type SlicerSettings,
+} from '../services/slicers'
 
 /**
  * Site-wide settings.
@@ -67,6 +73,11 @@ export interface Settings {
    * at all can turn it off here.
    */
   updateChecks: boolean
+  /**
+   * Which slicers "Open in slicer" offers: built-ins switched off, and any an
+   * admin added. Each browser can hide more of them for itself.
+   */
+  slicers: SlicerSettings
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -83,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pricing: DEFAULT_PRICING,
   availability: DEFAULT_AVAILABILITY,
   updateChecks: true,
+  slicers: DEFAULT_SLICER_SETTINGS,
 }
 
 export class SettingsValidationError extends Error {
@@ -177,6 +189,17 @@ export function validate<K extends keyof Settings>(key: K, value: unknown): Sett
         return validateAvailability(value) as Settings[K]
       } catch (error) {
         if (error instanceof AvailabilityValidationError) {
+          throw new SettingsValidationError(error.message)
+        }
+        throw error
+      }
+    }
+
+    case 'slicers': {
+      try {
+        return validateSlicerSettings(value) as Settings[K]
+      } catch (error) {
+        if (error instanceof SlicerSettingsValidationError) {
           throw new SettingsValidationError(error.message)
         }
         throw error
