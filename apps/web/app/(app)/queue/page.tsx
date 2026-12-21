@@ -66,7 +66,6 @@ import type {
   SendTarget,
   SliceOptions,
   SpoolBadge,
-  SpoolShortfall,
 } from './request-row'
 import { QUEUE_SORTS } from './sort'
 
@@ -252,15 +251,16 @@ export default async function QueuePage({
         new Map(spoolman.spools.map((spool) => [spool.id, spool.remainingG])),
       )
     : []
-  const shortfalls = new Map<string, SpoolShortfall>()
   // What each spool should have left once a request is done, by request.
   const spoolAfter = new Map<string, Record<number, number>>()
+  // How many of a request's prints each spool still covers, by request.
+  const spoolCovers = new Map<string, Record<number, number>>()
   for (const spool of forecast) {
-    for (const id of spool.shortRequestIds) {
-      shortfalls.set(id, { spoolId: spool.spoolId, after: spool.runsOutAfter!, of: spool.prints })
-    }
     for (const [id, grams] of spool.afterG) {
       spoolAfter.set(id, { ...spoolAfter.get(id), [spool.spoolId]: grams })
+    }
+    for (const [id, prints] of spool.covers) {
+      spoolCovers.set(id, { ...spoolCovers.get(id), [spool.spoolId]: prints })
     }
   }
   const manualOrder = open.some((request) => request.position != null)
@@ -361,8 +361,8 @@ export default async function QueuePage({
       request.plate == null && isMultiPlate(request.filePlates)
         ? request.filePlates!.map(plateLabel)
         : null,
-    shortfall: shortfalls.get(request.id) ?? null,
     spoolAfter: spoolAfter.get(request.id) ?? {},
+    spoolCovers: spoolCovers.get(request.id) ?? {},
     nextOn: nextOn.get(request.id) ?? [],
     dueAt: request.dueAt?.toISOString() ?? null,
     createdAt: request.createdAt.toISOString(),

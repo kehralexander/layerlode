@@ -87,15 +87,6 @@ export interface RowDrag {
   onMove: (delta: number) => void
 }
 
-/** Where the spool this asks for runs dry, when it does before this one. */
-export interface SpoolShortfall {
-  spoolId: number
-  /** Queued prints the spool still covers. */
-  after: number
-  /** Queued prints on the spool in all. */
-  of: number
-}
-
 /** One of the filaments a request prints in, with its Spoolman spool's state. */
 export interface QueueFilament extends RequestFilament {
   /** Live state of its Spoolman spool; null when Spoolman is off, down, or lost it. */
@@ -182,10 +173,10 @@ export interface QueueRow {
   splitInto: string[] | null
   /** Its print-time slice, while it has one. */
   slice: RequestSlice | null
-  /** The spool will not stretch to this one, given everything before it. */
-  shortfall: SpoolShortfall | null
   /** Grams each of its spools should have left once it is done, in queue order; by spool id. */
   spoolAfter: Record<number, number>
+  /** How many of its prints each spool still covers, after everything before it; by spool id. */
+  spoolCovers: Record<number, number>
   /** An idle printer could start this one now, with what it has loaded. */
   nextOn: NextHint[]
   /** ISO strings: Dates do not need to survive the round trip, only render. */
@@ -267,8 +258,8 @@ export function describeRequest(request: QueueRow) {
       line.needed != null &&
       line.spool?.remainingG != null &&
       line.needed > line.spool.remainingG,
-    runsOut: !closed && request.shortfall?.spoolId === line.id,
     afterG: closed ? null : (request.spoolAfter[line.id] ?? null),
+    covers: closed ? null : (request.spoolCovers[line.id] ?? null),
   }))
   return { closed, overdue, named, look, left, totalMin, estimate, neededG, spoolLines }
 }
@@ -909,6 +900,12 @@ export function FilamentLine({
   )
 }
 
+/** "enough for 3 of the 18", or that it is enough for none of them. */
+function coverage(covers: number, left: number): string {
+  if (covers > 0) return `enough for ${covers} of the ${left}`
+  return left > 1 ? `not enough for any of the ${left}` : 'not enough for this one'
+}
+
 /** Spool warnings and links, worth a line only when they say something. */
 function SpoolNotes({ request }: { request: QueueRow }) {
   const { closed, left, spoolLines } = describeRequest(request)
@@ -929,32 +926,30 @@ function SpoolNotes({ request }: { request: QueueRow }) {
           ) : (
             `Spool #${line.id}`
           )}
-          {line.afterG != null ? (
-            line.afterG >= 0 ? (
-              ` · ${Math.floor(line.afterG)} g left after this`
-            ) : (
-              <span className="text-[var(--color-danger)]">
-                {' '}
-                · {Math.ceil(-line.afterG)} g short by this one
-              </span>
-            )
+          {line.afterG != null && line.afterG >= 0 ? (
+            ` · ${Math.floor(line.afterG)} g left after this`
+          ) : line.afterG != null && line.covers != null ? (
+            <span className="text-[var(--color-danger)]">
+              {' '}
+              · {coverage(line.covers, left)} · ~{Math.ceil(-line.afterG)} g short
+              {line.covers > 0 && ' for the rest'}
+              {line.spool?.remainingG != null &&
+                line.needed != null &&
+                line.afterG + line.needed < line.spool.remainingG - 0.5 &&
+                ', after the prints queued before it'}
+            </span>
           ) : (
-            line.spool?.remainingG != null && ` · ${Math.round(line.spool.remainingG)} g left`
+            <>
+              {line.spool?.remainingG != null && ` · ${Math.round(line.spool.remainingG)} g left`}
+              {line.short && (
+                <span className="text-[var(--color-danger)]">
+                  {' '}
+                  · not enough for {left > 1 ? `all ${left}` : 'this'} (needs ~{line.needed} g)
+                </span>
+              )}
+            </>
           )}
           {line.spool?.archived && ' · archived'}
-          {line.short && (
-            <span className="text-[var(--color-danger)]">
-              {' '}
-              · not enough for {left > 1 ? `all ${left}` : 'this'} (needs ~{line.needed} g)
-            </span>
-          )}
-          {!line.short && line.runsOut && request.shortfall && (
-            <span className="text-[var(--color-danger)]">
-              {' '}
-              · runs out before this one, after {request.shortfall.after} of the{' '}
-              {request.shortfall.of} queued prints on it
-            </span>
-          )}
         </p>
       ))}
     </>

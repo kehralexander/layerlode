@@ -135,6 +135,8 @@ export interface SpoolForecast {
   shortRequestIds: string[]
   /** Grams the spool should have left once each request on it is done; below zero when short. */
   afterG: Map<string, number>
+  /** How many of each request's prints the spool still covers, after everything before it. */
+  covers: Map<string, number>
 }
 
 /**
@@ -178,10 +180,12 @@ export function spoolForecast(
           runsOutAfter: null,
           shortRequestIds: [],
           afterG: new Map(),
+          covers: new Map(),
           usedG: 0,
         }
         spools.set(spoolId, spool)
       }
+      let covered = 0
       for (let copy = 0; copy < Math.max(1, request.left); copy++) {
         const grams =
           copy === 0 && request.status === 'printing' && request.progress != null
@@ -193,9 +197,12 @@ export function spoolForecast(
         if (spool.usedG > spool.remainingG) {
           spool.runsOutAfter ??= spool.prints - 1
           if (!spool.shortRequestIds.includes(request.id)) spool.shortRequestIds.push(request.id)
+        } else {
+          covered += 1
         }
       }
       spool.afterG.set(request.id, spool.remainingG - spool.usedG)
+      spool.covers.set(request.id, covered)
     }
   }
 

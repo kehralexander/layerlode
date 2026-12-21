@@ -141,7 +141,25 @@ describe('spool burn-down', () => {
         ['b', -50],
         ['c', -150],
       ]),
+      covers: new Map([
+        ['a', 2],
+        ['b', 0],
+        ['c', 0],
+      ]),
     })
+  })
+
+  it("says how many of a request's prints the spool still covers", () => {
+    // 450 g: 'first' takes 100, leaving 350 for three of the five 100 g copies.
+    const [spool] = spoolForecast(
+      [queued('first'), queued('batch', { left: 5 })],
+      new Map([[17, 450]]),
+    )
+    expect([...spool!.covers]).toEqual([
+      ['first', 1],
+      ['batch', 3],
+    ])
+    expect(spool!.afterG.get('batch')).toBe(-150)
   })
 
   it('counts only what the running print still needs, and it first', () => {
