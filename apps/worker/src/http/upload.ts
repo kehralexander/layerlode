@@ -11,6 +11,8 @@ import {
   createStorageAdapter,
   dirname,
   extensionOf,
+  folderNameFor,
+  freeUploadFolders,
   isSafeRelativePath,
   resolveLibraryLocation,
   normalizePath,
@@ -264,6 +266,17 @@ async function ingest(
   }
 
   /*
+   * A bare filename still gets a folder; nothing is left loose in the root.
+   * The upload page names the folder itself, since only it knows which files
+   * belong together, but it leaves a ZIP's to be picked here.
+   */
+  const bare = !model && dirname(relativePath) === ''
+  const ownFolder = async () => {
+    const name = folderNameFor(relativePath)
+    return (await freeUploadFolders(db, storage, library.id, [name]))[name]!
+  }
+
+  /*
    * A zip is unpacked, never stored whole — nobody can browse into an opaque
    * archive sitting in their library, and this is the only way to bulk-upload
    * a Thingiverse-style download or an existing collection without unzipping
@@ -271,10 +284,12 @@ async function ingest(
    * site only decides WHERE the result goes.
    */
   if (extensionOf(relativePath) === 'zip') {
-    const destRelativePath = model
-      ? model.path
-      : joinPath(dirname(relativePath), stemOf(relativePath))
     try {
+      const destRelativePath = model
+        ? model.path
+        : bare
+          ? await ownFolder()
+          : joinPath(dirname(relativePath), stemOf(relativePath))
       const result = await extractZipIntoLibrary(staged, storage, destRelativePath, {
         intoModel: Boolean(model),
       })
@@ -303,6 +318,7 @@ async function ingest(
   let target = relativePath
   try {
     if (model) target = await freePath(storage, joinPath(model.path, pathWithinModel(relativePath)))
+    else if (bare) target = joinPath(await ownFolder(), relativePath)
 
     if (library.backend === 'local' && library.path) {
       await moveIntoLocalLibrary(staged, library.path, target)

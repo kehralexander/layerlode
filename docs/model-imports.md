@@ -1,5 +1,30 @@
 # Model metadata and model site imports
 
+## Uploading files
+
+**Upload** takes 3D files, sliced files such as G-code, images, documents and
+ZIPs. Every upload lands in a folder of its own, a single file included, so more
+files can be added to it later. The page shows the folders before anything is
+sent.
+
+- **Files picked or dropped together become one model.** A 3MF and the G-code
+  sliced from it need no ZIP. The folder is named after the 3MF, or the first 3D
+  file, and can be renamed before uploading. With several 3D files, choose
+  **separate models** to give each its own folder. Other files then go with the
+  3D file whose name theirs starts with.
+- **G-code on its own** becomes a model without a 3D preview. To put it with a
+  model you already have, open that model and use **Add files**.
+- **Dropped folders** keep their structure, and **ZIPs** are unpacked into a
+  folder named after the ZIP.
+- If a folder name is already taken, the new one gets a number: `benchy (1)`.
+  Loose files and ZIPs never merge into an existing model. A dropped folder is
+  the exception: it adds to a folder of the same name.
+- Images and documents need a 3D or sliced file to go with. The page says which
+  files it will leave out, and why.
+
+In a library Layerlode can write to, a top-level folder holding only sliced
+files counts as a model. Read-only libraries still skip such folders.
+
 ## Uploading a 3MF
 
 Newly indexed 3MF files can supply a title, designer, description, license,

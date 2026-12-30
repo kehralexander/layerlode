@@ -2,11 +2,34 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { FolderPlus, Loader2 } from 'lucide-react'
+import { FilePlus2, FolderPlus, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { UploadDropzone } from '../../upload/upload-dropzone'
 import { convertToFolder } from './add-files-actions'
+
+export interface AddFilesTarget {
+  publicId: string
+  modelId: string
+  libraryId: string
+  isFileModel: boolean
+  /** The loose file's name, for saying where it will move to. */
+  fileName: string
+}
+
+/** A button of its own in the header: in the "More" menu nobody found it. */
+export function AddFilesButton(target: AddFilesTarget) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+        <FilePlus2 />
+        Add files
+      </Button>
+      <AddFilesDialog {...target} open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
 
 /**
  * Adding files — another plate, a sliced .gcode, a photo of the print — to a
@@ -16,7 +39,7 @@ import { convertToFolder } from './add-files-actions'
  * A single-file model has no folder to add to, so it gets one first, as a
  * step the user confirms: it moves a file they can see on disk.
  */
-export function AddFilesDialog({
+function AddFilesDialog({
   publicId,
   modelId,
   libraryId,
@@ -24,15 +47,9 @@ export function AddFilesDialog({
   fileName,
   open,
   onOpenChange: setOpen,
-}: {
+}: AddFilesTarget & {
   open: boolean
   onOpenChange: (open: boolean) => void
-  publicId: string
-  modelId: string
-  libraryId: string
-  isFileModel: boolean
-  /** The loose file's name, for saying where it will move to. */
-  fileName: string
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)

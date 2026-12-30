@@ -84,7 +84,7 @@ test('browser scan, upload, thumbnail delivery and revoked permissions', async (
     }>(sql`
       SELECT m.public_id, f.id AS file_id, f.thumb_state
       FROM models m JOIN model_files f ON f.model_id = m.id
-      WHERE m.library_id = ${libraryId} LIMIT 1`)
+      WHERE m.library_id = ${libraryId} AND f.previewable LIMIT 1`)
     return result.rows[0]
   }
 
@@ -136,22 +136,49 @@ test('browser scan, upload, thumbnail delivery and revoked permissions', async (
 
     await page.goto('/upload')
     await page.getByLabel('Save to library').selectOption(uploadId)
-    await page.locator('input[type="file"]').first().setInputFiles({
-      name: 'uploaded-smoke.stl',
-      mimeType: 'application/octet-stream',
-      buffer: mesh,
-    })
-    await page.getByRole('button', { name: 'Upload 1', exact: true }).click()
+    // G-code picked with its model shares the model's folder, no ZIP needed.
+    const gcode = Buffer.from('G28\nG1 X10 Y10 E1\n')
+    await page
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles([
+        { name: 'plate_1.gcode', mimeType: 'application/octet-stream', buffer: gcode },
+        { name: 'uploaded-smoke.stl', mimeType: 'application/octet-stream', buffer: mesh },
+      ])
+    await page.getByRole('button', { name: 'Upload 2', exact: true }).click()
     await expect
       .poll(async () => (await indexed(uploadId))?.thumb_state, {
         timeout: 60_000,
         message: 'Browser upload must be indexed and rendered by the worker',
       })
       .toBe('ok')
-    expect(await readFile(path.join(uploadPath, 'uploaded-smoke.stl'))).toEqual(mesh)
+    const folder = path.join(uploadPath, 'uploaded-smoke')
+    expect(await readFile(path.join(folder, 'uploaded-smoke.stl'))).toEqual(mesh)
+    await expect
+      .poll(() => readFile(path.join(folder, 'plate_1.gcode')).catch(() => null))
+      .toEqual(gcode)
     const uploaded = (await indexed(uploadId))!
     await page.goto(`/models/${uploaded.public_id}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/uploaded.smoke/i)
+
+    await page.getByRole('button', { name: 'Add files', exact: true }).click()
+    await page
+      .getByRole('dialog')
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name: 'plate_2.gcode', mimeType: 'text/plain', buffer: gcode })
+    await page.getByRole('button', { name: 'Upload 1', exact: true }).click()
+    await expect
+      .poll(
+        async () => {
+          const result = await db.execute<{ filename: string }>(sql`
+            SELECT f.filename FROM models m JOIN model_files f ON f.model_id = m.id
+            WHERE m.library_id = ${uploadId} ORDER BY f.filename`)
+          return result.rows.map((row) => row.filename)
+        },
+        { timeout: 60_000, message: 'All three files must end up in the one model' },
+      )
+      .toEqual(['plate_1.gcode', 'plate_2.gcode', 'uploaded-smoke.stl'])
 
     // Keep the admin page open, revoke the role, then click its existing
     // control. This exercises server enforcement, not just hiding a button.
@@ -163,10 +190,12 @@ test('browser scan, upload, thumbnail delivery and revoked permissions', async (
       .click()
     await page.getByRole('menuitem', { name: 'Deep scan' }).click()
     await expect(page.getByText('Not permitted.', { exact: true })).toBeVisible()
+    // Only deep ones: how many fast scans a few uploads share is up to timing.
     const runs = await db.execute<{ n: number }>(
-      sql`SELECT count(*)::int AS n FROM scan_runs WHERE library_id IN (${scanId}, ${uploadId})`,
+      sql`SELECT count(*)::int AS n FROM scan_runs
+          WHERE library_id IN (${scanId}, ${uploadId}) AND mode = 'deep'`,
     )
-    expect(runs.rows[0]?.n).toBe(2)
+    expect(runs.rows[0]?.n).toBe(1)
     await page.goto('/upload')
     await expect(page.getByText("don't have access", { exact: false })).toBeVisible()
     await page.goto(`/models/${scanned.public_id}`)

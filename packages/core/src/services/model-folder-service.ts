@@ -1,8 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Database } from '@pb/db'
 import { schema } from '@pb/db'
-import { isCommonSubfolder } from '../library/grouping'
-import { basename, dirname, isIgnoredName, joinPath, segments, stemOf } from '../library/paths'
+import { basename, dirname, joinPath, segments } from '../library/paths'
+import { folderNameFor, modelFolderName } from '../library/upload-plan'
 import type { StorageAdapter } from '../storage/types'
 import { syncSidecar } from './model-service'
 
@@ -38,18 +38,6 @@ export interface FolderConversionTarget {
   library: { groupingMode: 'deepest' | 'top_level' | 'flat'; groupingDepth: number | null }
 }
 
-/**
- * The folder name a loose file moves into: its own name without the extension.
- *
- * A name the grouping step reads as part of its parent ("stl", "parts" …) or
- * ignores outright would not come back as a model, so those get a suffix.
- */
-export function folderNameFor(filePath: string): string {
-  const stem = stemOf(filePath).trim()
-  if (!stem || isIgnoredName(stem) || isCommonSubfolder(stem)) return `${stem || 'model'} model`
-  return stem
-}
-
 export async function convertFileModelToFolder(
   db: Database,
   storage: StorageAdapter,
@@ -72,7 +60,13 @@ export async function convertFileModelToFolder(
     )
   }
 
-  const folder = await freeFolder(db, storage, model.libraryId, parent, folderNameFor(model.path))
+  const folder = await freeFolder(
+    db,
+    model.libraryId,
+    parent,
+    folderNameFor(model.path),
+    await namesIn(storage, parent),
+  )
   const from = model.path
   const to = joinPath(folder, basename(model.path))
 
@@ -96,20 +90,49 @@ export async function convertFileModelToFolder(
 }
 
 /**
+ * A free top-level folder for each model about to be uploaded, by the name
+ * asked for.
+ *
+ * Settled for the whole upload at once, because its files arrive one by one
+ * and in any order: a file finding the folder taken cannot tell the rest of
+ * its own model from somebody else's. Reusing a folder that was already there
+ * would merge two models that happen to share a name, and overwrite files.
+ */
+export async function freeUploadFolders(
+  db: Database,
+  storage: StorageAdapter,
+  libraryId: string,
+  names: string[],
+): Promise<Record<string, string>> {
+  if (names.length === 0) return {}
+  const taken = await namesIn(storage, '')
+  const folders: Record<string, string> = {}
+  for (const name of new Set(names)) {
+    // The names come from a browser.
+    const folder = await freeFolder(db, libraryId, '', modelFolderName(name), taken)
+    taken.add(folder.toLowerCase())
+    folders[name] = folder
+  }
+  return folders
+}
+
+async function namesIn(storage: StorageAdapter, parent: string): Promise<Set<string>> {
+  return new Set((await storage.list(parent)).map((entry) => basename(entry.path).toLowerCase()))
+}
+
+/**
  * A folder path nothing occupies — on disk, in another model row (a missing one
  * still owns its path for its grace period), or in the removed-models list,
  * which would make the next scan skip the folder entirely.
  */
 async function freeFolder(
   db: Database,
-  storage: StorageAdapter,
   libraryId: string,
   parent: string,
   name: string,
+  /** Lowercased names already in `parent`. */
+  onDisk: Set<string>,
 ): Promise<string> {
-  const onDisk = new Set(
-    (await storage.list(parent)).map((entry) => basename(entry.path).toLowerCase()),
-  )
   const candidates = [name, ...Array.from({ length: 99 }, (_, i) => `${name} (${i + 1})`)]
     .filter((candidate) => !onDisk.has(candidate.toLowerCase()))
     .map((candidate) => joinPath(parent, candidate))

@@ -1,10 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import * as tus from 'tus-js-client'
-import { CheckCircle2, FolderUp, TriangleAlert, Upload, X } from 'lucide-react'
+import { CheckCircle2, Folder, FolderUp, Info, TriangleAlert, Upload, X } from 'lucide-react'
+import { isIgnoredPath, isUploadable, planUpload, uploadTarget } from '@pb/core/uploads'
 import { Button } from '@/components/ui/button'
+import { Callout } from '@/components/ui/callout'
+import { Field } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
 import { formatBytes } from '@/lib/format'
 import { createUploadTicket } from './actions'
@@ -21,15 +25,26 @@ import { createUploadTicket } from './actions'
  * structure is exactly what the scanner uses to group files into models — a
  * flattened upload of "Dragon/stl/body.stl" would become an unrelated loose
  * file.
+ *
+ * Files picked on their own get a folder too. Which ones share it is worked out
+ * by planUpload and shown before the upload starts, so nobody has to zip a
+ * project and its G-code to keep them together.
  */
 
 type Status = 'queued' | 'uploading' | 'done' | 'failed'
 
 interface Item {
-  id: string
+  id: number
   file: File
   /** Path within the drop, so folder structure survives. */
-  relativePath: string
+  path: string
+  /**
+   * Where the file is sent, settled when its upload starts and kept for a
+   * retry: planning it again would give it a second folder.
+   */
+  target?: string
+  /** The folder it was sent to, for listing it there. */
+  folder?: string
   progress: number
   status: Status
   error?: string
@@ -54,6 +69,11 @@ export function UploadDropzone({
   const [items, setItems] = useState<Item[]>([])
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [loose, setLoose] = useState<'together' | 'separate'>('together')
+  /** The folder name as typed; null follows the files. */
+  const [name, setName] = useState<string | null>(null)
+  const nextId = useRef(0)
+  const fieldId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const folderRef = useRef<HTMLInputElement>(null)
 
@@ -63,19 +83,37 @@ export function UploadDropzone({
   }, [busy, onBusyChange])
 
   const add = useCallback((files: { file: File; relativePath: string }[]) => {
-    setItems((current) => [
-      ...current,
-      ...files.map(({ file, relativePath }) => ({
-        id: `${relativePath}:${file.size}:${file.lastModified}`,
+    const added = files
+      // A dropped folder brings its .DS_Store and Thumbs.db along; nobody chose
+      // those, so they are left out without a word.
+      .filter(({ relativePath }) => !relativePath.includes('/') || !isIgnoredPath(relativePath))
+      .map(({ file, relativePath }) => ({
+        id: nextId.current++,
         file,
-        relativePath,
+        path: relativePath,
         progress: 0,
         status: 'queued' as Status,
-      })),
-    ])
+      }))
+    const key = (item: Item) => `${item.path}:${item.file.size}:${item.file.lastModified}`
+    setItems((current) => {
+      const waiting = new Set(current.filter((item) => item.status === 'queued').map(key))
+      return [...current, ...added.filter((item) => !waiting.has(key(item)))]
+    })
   }, [])
 
-  const update = useCallback((id: string, patch: Partial<Item>) => {
+  const waiting = useMemo(() => items.filter((item) => item.target == null), [items])
+  const plan = useMemo(
+    () =>
+      modelId
+        ? null
+        : planUpload(
+            waiting.map((item) => item.path),
+            { loose, name: name ?? undefined },
+          ),
+    [waiting, modelId, loose, name],
+  )
+
+  const update = useCallback((id: number, patch: Partial<Item>) => {
     setItems((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)))
   }, [])
 
@@ -88,15 +126,38 @@ export function UploadDropzone({
 
     setStarting(true)
     try {
-      const ticket = await createUploadTicket(libraryId)
+      const planned = plan?.models ?? []
+      const ticket = await createUploadTicket(
+        libraryId,
+        planned.filter((model) => model.from === 'files').map((model) => model.folder),
+      )
       if (!ticket.ok) {
         setError(ticket.error)
         return
       }
 
+      const sending: { item: Item; target: string; folder?: string }[] = []
       for (const item of items) {
-        if (item.status === 'done' || item.status === 'uploading') continue
+        if (item.status !== 'failed' && (modelId == null || item.status !== 'queued')) continue
+        if (item.target != null) sending.push({ item, target: item.target, folder: item.folder })
+        else if (isUploadable(item.path)) sending.push({ item, target: item.path })
+      }
+      for (const model of planned) {
+        const folder =
+          model.from === 'files' ? (ticket.folders[model.folder] ?? model.folder) : model.folder
+        for (const file of model.files) {
+          sending.push({
+            item: waiting[file.index]!,
+            target: uploadTarget(model, file.target, folder),
+            folder,
+          })
+        }
+      }
+      // The next files dropped here are a new upload with a name of its own.
+      setName(null)
+      setLoose('together')
 
+      for (const { item, target, folder } of sending) {
         const upload = new tus.Upload(item.file, {
           endpoint: ticket.endpoint,
           // Five megabytes: small enough that a dropped connection loses little,
@@ -105,7 +166,7 @@ export function UploadDropzone({
           retryDelays: [0, 1000, 3000, 5000, 10_000],
           metadata: {
             libraryId,
-            relativePath: item.relativePath,
+            relativePath: target,
             filename: item.file.name,
             ...(modelId ? { modelId } : {}),
           },
@@ -114,7 +175,7 @@ export function UploadDropzone({
           removeFingerprintOnSuccess: true,
           fingerprint: async (file) =>
             [
-              'printbench-upload-v3',
+              'printbench-upload-v4',
               window.location.protocol,
               window.location.host,
               libraryId,
@@ -123,7 +184,7 @@ export function UploadDropzone({
               file.type,
               file.size,
               file.lastModified,
-              item.relativePath,
+              target,
             ].join('|'),
           onError: (uploadError) => {
             update(item.id, { status: 'failed', error: uploadError.message })
@@ -144,7 +205,7 @@ export function UploadDropzone({
           },
         })
 
-        update(item.id, { status: 'uploading', upload })
+        update(item.id, { status: 'uploading', error: undefined, target, folder, upload })
         upload.start()
       }
     } catch {
@@ -157,6 +218,12 @@ export function UploadDropzone({
   function cancel(item: Item) {
     void item.upload?.abort()
     setItems((current) => current.filter((entry) => entry.id !== item.id))
+  }
+
+  function clear() {
+    setItems([])
+    setName(null)
+    setLoose('together')
   }
 
   /**
@@ -183,8 +250,41 @@ export function UploadDropzone({
     add(collected)
   }
 
-  const pending = items.filter((item) => item.status !== 'done')
+  const started = items.filter((item) => item.target != null)
+  const retryable = started.filter((item) => item.status === 'failed')
+  const count = plan
+    ? plan.models.reduce((sum, model) => sum + model.files.length, 0) + retryable.length
+    : items.filter(
+        (item) => item.status !== 'done' && item.status !== 'uploading' && isUploadable(item.path),
+      ).length
   const totalBytes = items.reduce((sum, item) => sum + item.file.size, 0)
+
+  const looseModels = plan?.models.filter((model) => model.from === 'files') ?? []
+  const canSplit = (plan?.separateCount ?? 0) > 1
+  const rejected = modelId
+    ? waiting.filter((item) => !isUploadable(item.path))
+    : (plan?.unsupported ?? []).map((index) => waiting[index]!)
+  const unplaced = (plan?.unplaced ?? []).map((index) => waiting[index]!)
+
+  const sections: { key: string; folder: string | null; note?: string; items: Item[] }[] = []
+  if (modelId) {
+    const listed = items.filter((item) => !rejected.includes(item))
+    if (listed.length > 0) sections.push({ key: 'model', folder: null, items: listed })
+  } else {
+    for (const model of plan?.models ?? []) {
+      sections.push({
+        key: `new:${model.from}:${model.folder}:${model.files[0]!.index}`,
+        folder: model.folder,
+        note: model.from === 'zip' ? 'unpacked from the ZIP' : undefined,
+        items: model.files.map((file) => waiting[file.index]!),
+      })
+    }
+    const sent = new Map<string, Item[]>()
+    for (const item of started) {
+      sent.set(item.folder ?? '', [...(sent.get(item.folder ?? '') ?? []), item])
+    }
+    for (const [folder, list] of sent) sections.push({ key: `sent:${folder}`, folder, items: list })
+  }
 
   return (
     <div className="space-y-4">
@@ -208,8 +308,8 @@ export function UploadDropzone({
         </p>
         <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
           {modelId
-            ? 'Same-named files are kept side by side, never replaced. ZIP files are unpacked into the model.'
-            : 'Folder structure is kept and ZIP files are unpacked automatically.'}
+            ? '3D files, sliced G-code, images and documents. Same-named files are kept side by side, never replaced. ZIP files are unpacked into the model.'
+            : '3D files, sliced G-code, images and documents. Add a 3MF and its G-code together and they become one model.'}
         </p>
 
         <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -229,9 +329,11 @@ export function UploadDropzone({
           type="file"
           multiple
           hidden
-          onChange={(event) =>
+          onChange={(event) => {
             add([...(event.target.files ?? [])].map((file) => ({ file, relativePath: file.name })))
-          }
+            // So picking the same file again, after removing it, still registers.
+            event.target.value = ''
+          }}
         />
         <input
           ref={folderRef}
@@ -241,7 +343,7 @@ export function UploadDropzone({
           // Non-standard but universally supported; the only way to pick a whole
           // folder and keep its structure.
           {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
-          onChange={(event) =>
+          onChange={(event) => {
             add(
               [...(event.target.files ?? [])].map((file) => ({
                 file,
@@ -249,7 +351,8 @@ export function UploadDropzone({
                   (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
               })),
             )
-          }
+            event.target.value = ''
+          }}
         />
       </div>
 
@@ -259,6 +362,70 @@ export function UploadDropzone({
         </p>
       )}
 
+      {canSplit && (
+        <fieldset disabled={starting} className="space-y-2">
+          <legend className="text-sm font-medium">These files are</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name={`${fieldId}-loose`}
+                checked={loose === 'together'}
+                onChange={() => setLoose('together')}
+              />
+              One model
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name={`${fieldId}-loose`}
+                checked={loose === 'separate'}
+                onChange={() => setLoose('separate')}
+              />
+              {plan!.separateCount} separate models
+            </label>
+          </div>
+        </fieldset>
+      )}
+
+      {looseModels.length === 1 && (
+        <Field
+          label="Folder name"
+          htmlFor={`${fieldId}-name`}
+          hint="The new model starts out with this name."
+        >
+          <Input
+            value={name ?? looseModels[0]!.folder}
+            onChange={(event) => setName(event.target.value)}
+            disabled={starting}
+            maxLength={120}
+          />
+        </Field>
+      )}
+
+      {looseModels.some((model) => model.slicedOnly) && (
+        <Callout icon={<Info />}>
+          <p>
+            {looseModels.length === 1
+              ? 'Only sliced files here, so this becomes a model without a 3D preview.'
+              : 'Sliced files that match no 3D file here become models without a 3D preview.'}{' '}
+            To put G-code with a model you already have, open that model and use{' '}
+            <span className="font-medium text-[var(--color-ink)]">Add files</span>.
+          </p>
+        </Callout>
+      )}
+
+      {(rejected.length > 0 || unplaced.length > 0) && (
+        <Callout tone="warning" icon={<TriangleAlert />} title="Some files will not be uploaded">
+          {rejected.length > 0 && (
+            <p className="break-words">Format not supported: {namesOf(rejected)}</p>
+          )}
+          {unplaced.length > 0 && (
+            <p className="break-words">No 3D or sliced file to go with: {namesOf(unplaced)}</p>
+          )}
+        </Callout>
+      )}
+
       {items.length > 0 && (
         <>
           <div className="flex items-center justify-between">
@@ -266,74 +433,99 @@ export function UploadDropzone({
               {items.length} file{items.length === 1 ? '' : 's'} · {formatBytes(totalBytes)}
             </p>
             <div className="flex gap-2">
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => setItems([])}>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={clear}>
                 Clear
               </Button>
-              <Button
-                size="sm"
-                disabled={starting || pending.length === 0}
-                onClick={() => void start()}
-              >
+              <Button size="sm" disabled={starting || count === 0} onClick={() => void start()}>
                 <Upload />
-                Upload {pending.length > 0 ? pending.length : ''}
+                Upload {count > 0 ? count : ''}
               </Button>
             </div>
           </div>
 
-          <ul className="divide-y divide-[var(--color-border)] overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)]">
-            {items.map((item) => (
-              <li key={item.id} className="flex items-center gap-3 px-3 py-2">
-                <span className="w-5 shrink-0">
-                  {item.status === 'done' && (
-                    <CheckCircle2 className="size-4 text-[var(--color-success)]" />
-                  )}
-                  {item.status === 'failed' && (
-                    <TriangleAlert className="size-4 text-[var(--color-danger)]" />
-                  )}
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm" title={item.relativePath}>
-                    {item.relativePath}
-                  </span>
-                  {item.status === 'uploading' && (
-                    <span className="mt-1 block h-1 w-full overflow-hidden rounded-full bg-[var(--color-surface-2)]">
-                      <span
-                        className="block h-full bg-[var(--color-accent)] transition-[width]"
-                        style={{ width: `${Math.round(item.progress * 100)}%` }}
-                      />
+          {sections.map((section) => (
+            <div
+              key={section.key}
+              className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)]"
+            >
+              {section.folder != null && (
+                <p className="flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-sm">
+                  <Folder className="size-4 shrink-0 text-[var(--color-ink-faint)]" />
+                  <span className="min-w-0 truncate font-medium">{section.folder}</span>
+                  {section.note && (
+                    <span className="shrink-0 text-xs text-[var(--color-ink-muted)]">
+                      {section.note}
                     </span>
                   )}
-                  {item.error && (
-                    <span className="block text-xs text-[var(--color-danger)]">{item.error}</span>
-                  )}
-                </span>
-
-                <span className="shrink-0 text-xs tabular-nums text-[var(--color-ink-muted)]">
-                  {item.status === 'uploading'
-                    ? `${Math.round(item.progress * 100)}%`
-                    : formatBytes(item.file.size)}
-                </span>
-
-                {item.status !== 'done' && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => cancel(item)}
-                    aria-label={`Remove ${item.relativePath}`}
-                    className="size-7 shrink-0"
-                  >
-                    <X />
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
+                </p>
+              )}
+              <ul className="divide-y divide-[var(--color-border)]">
+                {section.items.map((item) => (
+                  <ItemRow key={item.id} item={item} onRemove={() => cancel(item)} />
+                ))}
+              </ul>
+            </div>
+          ))}
         </>
       )}
     </div>
   )
+}
+
+function ItemRow({ item, onRemove }: { item: Item; onRemove: () => void }) {
+  return (
+    <li className="flex items-center gap-3 px-3 py-2">
+      <span className="w-5 shrink-0">
+        {item.status === 'done' && <CheckCircle2 className="size-4 text-[var(--color-success)]" />}
+        {item.status === 'failed' && (
+          <TriangleAlert className="size-4 text-[var(--color-danger)]" />
+        )}
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm" title={item.path}>
+          {item.path}
+        </span>
+        {item.status === 'uploading' && (
+          <span className="mt-1 block h-1 w-full overflow-hidden rounded-full bg-[var(--color-surface-2)]">
+            <span
+              className="block h-full bg-[var(--color-accent)] transition-[width]"
+              style={{ width: `${Math.round(item.progress * 100)}%` }}
+            />
+          </span>
+        )}
+        {item.error && (
+          <span className="block text-xs text-[var(--color-danger)]">{item.error}</span>
+        )}
+      </span>
+
+      <span className="shrink-0 text-xs tabular-nums text-[var(--color-ink-muted)]">
+        {item.status === 'uploading'
+          ? `${Math.round(item.progress * 100)}%`
+          : formatBytes(item.file.size)}
+      </span>
+
+      {item.status !== 'done' && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onRemove}
+          aria-label={`Remove ${item.path}`}
+          className="size-7 shrink-0"
+        >
+          <X />
+        </Button>
+      )}
+    </li>
+  )
+}
+
+/** The first few names, so one stray folder of extras does not fill the page. */
+function namesOf(items: Item[]): string {
+  const shown = items.slice(0, 5).map((item) => item.path)
+  const rest = items.length - shown.length
+  return shown.join(', ') + (rest > 0 ? ` and ${rest} more` : '')
 }
 
 /** Recursively reads a dropped directory entry. */

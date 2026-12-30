@@ -185,15 +185,18 @@ export function slugify(input: string): string {
  * "dragon_knight_v2_presupported", which should read as "Dragon Knight V2".
  */
 export function humanizeName(input: string): string {
-  const withoutExtension = stemOf(input)
+  return humanizeWords(stemOf(input))
+}
 
+/** The same, for a name with no extension to drop: "bracket_v1.2" keeps its ".2". */
+export function humanizeWords(input: string): string {
   /*
    * A dash with spaces around it is a deliberate separator ("Set A - Variant B")
    * and is kept. A bare hyphen joins words ("calibration-cube") and reads better
    * as a space. Splitting on the real separators first means the blanket hyphen
    * replacement cannot eat them.
    */
-  const titled = withoutExtension
+  const titled = input
     .split(/\s+[-–—]\s+/)
     .map((part) =>
       part
@@ -217,5 +220,5 @@ export function humanizeName(input: string): string {
       (_, prefix: string, letter: string) => `${prefix}${letter.toUpperCase()}`,
     )
 
-  return titled || withoutExtension
+  return titled || input
 }

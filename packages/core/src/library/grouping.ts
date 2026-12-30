@@ -19,10 +19,11 @@
  * exhaustively without touching a filesystem.
  */
 
-import { isModelFile } from './media-types'
+import { categoryOf, isIndexable, isModelFile } from './media-types'
 import {
   basename,
   humanizeName,
+  humanizeWords,
   isIgnoredName,
   isPackageSidecarFilename,
   isMetadataSidecarFilename,
@@ -111,6 +112,15 @@ export interface GroupingOptions {
   mode?: GroupingMode
   /** For `flat`: directories at exactly this depth become models. */
   depth?: number
+  /**
+   * Also read a top-level folder holding only sliced files as a model.
+   *
+   * For libraries that take uploads, where such a folder is what uploading
+   * G-code on its own creates. Not the default: in a folder tree someone else
+   * organised, G-code usually sits beside the model it came from, and only at
+   * the top level is it certain that no parent model is being split.
+   */
+  slicedFolders?: boolean
 }
 
 export function isCommonSubfolder(path: string): boolean {
@@ -174,6 +184,14 @@ function subtreeHasModelFiles(dir: WalkedDir): boolean {
   return realSubdirs(dir).some((child) => subtreeHasModelFiles(child))
 }
 
+/** Sliced files of its own, and nothing below it that is already a model. */
+function holdsOnlySlicedFiles(dir: WalkedDir): boolean {
+  return (
+    !subtreeHasModelFiles(dir) &&
+    collectOwnFiles(dir).some((file) => categoryOf(file.path) === 'slicer')
+  )
+}
+
 export function groupModels(root: WalkedDir, options: GroupingOptions = {}): GroupingResult {
   const mode = options.mode ?? 'deepest'
   const models: GroupedModel[] = []
@@ -184,7 +202,7 @@ export function groupModels(root: WalkedDir, options: GroupingOptions = {}): Gro
     if (files.length === 0 && !isPackage) return
     models.push({
       path: dir.path,
-      name: humanizeDirName(dir.path),
+      name: generatedModelName(dir.path, false),
       isFileModel: false,
       isPackage,
       files,
@@ -203,7 +221,7 @@ export function groupModels(root: WalkedDir, options: GroupingOptions = {}): Gro
     if (files.length === 0) return
     models.push({
       path: dir.path,
-      name: humanizeDirName(dir.path),
+      name: generatedModelName(dir.path, false),
       isFileModel: false,
       isPackage: false,
       files,
@@ -313,7 +331,7 @@ export function groupModels(root: WalkedDir, options: GroupingOptions = {}): Gro
       if (!isModelFile(path)) continue
       models.push({
         path,
-        name: humanizeDirName(path),
+        name: generatedModelName(path, true),
         isFileModel: true,
         isPackage: false,
         files: [{ path, size: file.size, mtimeMs: file.mtimeMs }],
@@ -323,11 +341,26 @@ export function groupModels(root: WalkedDir, options: GroupingOptions = {}): Gro
   }
 
   visit(root, 0)
+  if (options.slicedFolders) {
+    for (const dir of realSubdirs(root)) {
+      // One with a sidecar or a package marker may already be a model.
+      if (holdsOnlySlicedFiles(dir) && !models.some((model) => model.path === dir.path)) {
+        emitModel(dir, [], hasPackageSidecar(dir))
+      }
+    }
+  }
   return { models, containers }
 }
 
-function humanizeDirName(path: string): string {
-  return humanizeName(basename(path))
+/**
+ * The name a scan gives a new model.
+ *
+ * A folder has no extension, so a dot in its name is part of the name — unless
+ * it was named after a file, extension and all.
+ */
+export function generatedModelName(path: string, isFileModel: boolean): string {
+  const name = basename(path)
+  return isFileModel || isIndexable(name) ? humanizeName(name) : humanizeWords(name)
 }
 
 /**

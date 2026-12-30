@@ -418,6 +418,38 @@ describe('grouping', () => {
     })
   })
 
+  describe('folders holding only sliced files', () => {
+    const tree = () =>
+      dir(
+        '',
+        [],
+        [
+          dir('Benchy', ['benchy.gcode', 'photo.jpg']),
+          dir('Photos Only', ['a.png']),
+          dir('Dragon', [], [dir('Dragon/Meshes', ['a.stl']), dir('Dragon/Sliced', ['a.gcode'])]),
+        ],
+      )
+
+    it('are not models by default', () => {
+      expect(paths(groupModels(tree()))).toEqual(['Dragon/Meshes'])
+    })
+
+    it('are models at the top level of a library that takes uploads', () => {
+      const result = groupModels(tree(), { slicedFolders: true })
+      // Dragon/Sliced belongs with a model, so it does not become another one.
+      expect(paths(result)).toEqual(['Benchy', 'Dragon/Meshes'])
+      expect(filePaths(result.models.find((model) => model.path === 'Benchy')!)).toEqual([
+        'Benchy/benchy.gcode',
+        'Benchy/photo.jpg',
+      ])
+    })
+  })
+
+  it('keeps what follows a dot in a folder name, which is not an extension', () => {
+    const tree = dir('', [], [dir('bracket_v1.2', ['a.stl']), dir('plate.gcode', ['b.stl'])])
+    expect(names(groupModels(tree))).toEqual(['Bracket V1.2', 'Plate'])
+  })
+
   it('skips folders with no model files at all', () => {
     const tree = dir('', [], [dir('Just Photos', ['a.png', 'b.png'])])
     const result = groupModels(tree)

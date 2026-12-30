@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import type { Database } from '@pb/db'
 import { schema } from '@pb/db'
 import { parseMakerWorldUrl, type MakerWorldModel } from '../import/makerworld'
-import { basename, humanizeName } from '../library/paths'
+import { generatedModelName } from '../library/grouping'
 import { readPackageSidecar, readSidecar } from '../sidecar/sidecar'
 import { createStorageAdapter } from '../storage/factory'
 import { resolveLibraryLocation } from './s3-connection-service'
@@ -114,7 +114,10 @@ export async function applyEmbeddedModelMetadata(
         .limit(1)
       if (!existingTags.length && source.tags.length) patch.tags = source.tags
     }
-    if (metadata.title && row.model.name === humanizeName(basename(row.model.path)))
+    if (
+      metadata.title &&
+      row.model.name === generatedModelName(row.model.path, row.model.isFileModel)
+    )
       patch.name = metadata.title
     if (metadata.designer && !row.model.creatorId) patch.creator = metadata.designer
     if (metadata.license && !row.model.license?.trim()) patch.license = metadata.license

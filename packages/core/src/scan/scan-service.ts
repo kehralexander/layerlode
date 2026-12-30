@@ -210,6 +210,7 @@ export async function scanLibraryUnderLock(
     const grouped = groupModels(walk.tree, {
       mode:
         (library as { groupingMode?: 'deepest' | 'top_level' | 'flat' }).groupingMode ?? 'deepest',
+      slicedFolders: library.kind === 'managed' || library.allowWrites,
     })
 
     // ---- Guard 3: mass disappearance --------------------------------------

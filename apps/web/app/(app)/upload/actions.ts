@@ -2,7 +2,13 @@
 
 import { createHmac } from 'node:crypto'
 import { and, eq, isNull, or } from 'drizzle-orm'
-import { PolicyError, assertCan } from '@pb/core'
+import {
+  PolicyError,
+  assertCan,
+  createStorageAdapter,
+  freeUploadFolders,
+  resolveLibraryLocation,
+} from '@pb/core'
 import { requireUser } from '@pb/auth'
 import { getDb, schema } from '@pb/db'
 
@@ -58,7 +64,18 @@ export async function listUploadTargets(): Promise<UploadTarget[]> {
     .map((row) => ({ id: row.id, name: row.name, backend: row.backend }))
 }
 
-type TicketResult = { ok: true; endpoint: string; libraryId: string } | { ok: false; error: string }
+type TicketResult =
+  | {
+      ok: true
+      endpoint: string
+      libraryId: string
+      /** The free folder to use for each one asked for. */
+      folders: Record<string, string>
+    }
+  | { ok: false; error: string }
+
+/** Far more models than anyone picks by hand; bounds the lookups one call can cause. */
+const MAX_FOLDERS = 1000
 
 /**
  * Mints a signed ticket for the worker's upload endpoint.
@@ -67,22 +84,26 @@ type TicketResult = { ok: true; endpoint: string; libraryId: string } | { ok: fa
  * occupy the process rendering pages — and the worker has no session. So
  * authorisation happens here and is handed over as a short-lived HMAC naming
  * the library, which the worker verifies before accepting a single byte.
+ *
+ * `folders` are the folders the upload wants to create, one per model.
  */
-export async function createUploadTicket(libraryId: string): Promise<TicketResult> {
+export async function createUploadTicket(
+  libraryId: string,
+  folders: string[] = [],
+): Promise<TicketResult> {
   try {
     const user = await requireUser()
     assertCan({ id: user.id, role: user.role ?? null, banned: user.banned ?? false }, 'file:upload')
 
     const secret = process.env.BETTER_AUTH_SECRET
     if (!secret) return { ok: false, error: 'Uploads are not configured on this server.' }
+    if (folders.length > MAX_FOLDERS) {
+      return { ok: false, error: `Upload at most ${MAX_FOLDERS} models at a time.` }
+    }
 
-    const rows = await getDb()
-      .select({
-        id: schema.libraries.id,
-        kind: schema.libraries.kind,
-        allowWrites: schema.libraries.allowWrites,
-        backend: schema.libraries.backend,
-      })
+    const db = getDb()
+    const rows = await db
+      .select()
       .from(schema.libraries)
       .where(eq(schema.libraries.id, libraryId))
       .limit(1)
@@ -94,6 +115,16 @@ export async function createUploadTicket(libraryId: string): Promise<TicketResul
       return { ok: false, error: 'That library is read-only.' }
     }
 
+    const free =
+      folders.length > 0
+        ? await freeUploadFolders(
+            db,
+            createStorageAdapter(await resolveLibraryLocation(db, library)),
+            library.id,
+            folders,
+          )
+        : {}
+
     const expires = Date.now() + UPLOAD_TTL_MS
     const token = createHmac('sha256', secret)
       .update(`upload:${library.id}:${expires}`)
@@ -102,6 +133,7 @@ export async function createUploadTicket(libraryId: string): Promise<TicketResul
     return {
       ok: true,
       libraryId: library.id,
+      folders: free,
       // Relative: nginx routes /api/upload to the worker in production, and the
       // dev server proxies it, so the browser never needs to know the port.
       endpoint: `/api/upload?library=${library.id}&expires=${expires}&token=${token}`,

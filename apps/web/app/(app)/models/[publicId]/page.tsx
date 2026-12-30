@@ -52,6 +52,7 @@ import { PreviewGallery } from './preview-gallery'
 import { compareFiles } from './file-tree-order'
 import { ClampedNotes } from './clamped-notes'
 import { PrintHistory } from './print-history'
+import { AddFilesButton } from './add-files-dialog'
 import { MoreActions } from './more-actions'
 import { LikeButton } from './like-button'
 import { CollectionPicker } from './collection-picker'
@@ -739,6 +740,15 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
                   })),
                 }}
               />
+              {model.library_writable && can(policyUser, 'file:upload') && (
+                <AddFilesButton
+                  publicId={model.public_id}
+                  modelId={model.id}
+                  libraryId={model.library_id}
+                  isFileModel={model.is_file_model}
+                  fileName={model.path.split('/').pop() ?? model.name}
+                />
+              )}
               <OpenInSlicer files={slicerFiles} label="Open in slicer" variant="secondary" />
               <DownloadModelButton publicId={model.public_id} />
               <MoreActions
@@ -753,16 +763,6 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
                         shareUrl: model.share_token
                           ? `${appOrigin}/share/${model.share_token}`
                           : null,
-                      }
-                    : undefined
-                }
-                addFiles={
-                  model.library_writable && can(policyUser, 'file:upload')
-                    ? {
-                        modelId: model.id,
-                        libraryId: model.library_id,
-                        isFileModel: model.is_file_model,
-                        fileName: model.path.split('/').pop() ?? model.name,
                       }
                     : undefined
                 }

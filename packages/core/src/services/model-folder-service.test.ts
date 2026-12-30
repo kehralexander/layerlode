@@ -5,10 +5,11 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { sql } from 'drizzle-orm'
 import { createDb } from '@pb/db'
+import { folderNameFor } from '../library/upload-plan'
 import {
   FolderConversionError,
   convertFileModelToFolder,
-  folderNameFor,
+  freeUploadFolders,
 } from './model-folder-service'
 import { LocalAdapter } from '../storage/local-adapter'
 import { scanLibrary } from '../scan/scan-service'
@@ -142,6 +143,23 @@ describe('converting a single-file model into a folder', { tags: ['integration']
     await writeFile(path.join(root, 'benchy', 'notes.txt'), 'not a model')
     const result = await convertFileModelToFolder(db, adapter(), await target())
     expect(result.path).toBe('benchy (1)')
+  })
+
+  it('finds uploads a folder that belongs to no other model', async () => {
+    await mkdir(path.join(root, 'Dragon'))
+    // Removed but kept on disk: a scan would skip anything put back at its path.
+    await db.execute(sql`
+      INSERT INTO model_exclusions (library_id, path) VALUES (${LIBRARY}, 'Knight')`)
+
+    expect(
+      await freeUploadFolders(db, adapter(), LIBRARY, ['dragon', 'Knight', '../Elf', 'dragon (1)']),
+    ).toEqual({
+      dragon: 'dragon (1)',
+      Knight: 'Knight (1)',
+      '../Elf': 'Elf',
+      // Free on disk, but promised to the first one.
+      'dragon (1)': 'dragon (1) (1)',
+    })
   })
 
   it('refuses where flat grouping would not make the folder a model', async () => {
